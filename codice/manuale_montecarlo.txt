@@ -1,0 +1,98 @@
+============================================================
+          GUIDA RAPIDA ALL'ANALISI ROOT
+       TELESCOPIO A 6 CRISTALLI - MONTE CARLO
+============================================================
+
+File di simulazione: montecarlo_cristalli.root
+
+
+============================================================
+0. GENERAZIONE DEL FILE MONTE CARLO
+============================================================
+
+------------------------------------------------------------
+0.1 - CHE COSA FA IL CODICE?
+------------------------------------------------------------
+
+Il programma CosmicMC.cc simula il passaggio di raggi cosmici
+attraverso un telescopio composto da:
+
+- 3 scintillatori plastici, utilizzati per selezionare le
+  coincidenze;
+- 6 cristalli Cherenkov, disposti su 3 piani, con 2 cristalli
+  per ogni piano.
+
+I raggi cosmici vengono generati con una distribuzione
+angolare proporzionale a:
+
+    dN/d(cos(theta)) proporzionale a cos(theta)^n
+
+Dove n è l'esponente della distribuzione, scelto dall'utente.
+
+La direzione azimutale PHI è uniforme tra 0 e 2*PI.
+
+I punti di partenza dei raggi sono distribuiti uniformemente
+sulla superficie dello scintillatore superiore.
+
+Il programma calcola la traiettoria di ogni raggio e verifica
+quali rivelatori vengono attraversati.
+
+
+------------------------------------------------------------
+0.2 - COME GENERARE IL FILE?
+------------------------------------------------------------
+
+Nel codice è presente la funzione:
+
+    void montecarlo_crist(int n, double exponent)
+
+I parametri sono:
+
+    n         = numero di raggi cosmici da simulare
+    exponent  = esponente della distribuzione angolare
+
+ESEMPIO:
+
+Per simulare 100.000 raggi cosmici con una distribuzione
+proporzionale a cos(theta)^2.5, digitare nel prompt di ROOT:
+
+    .L CosmicMC.cc++
+    montecarlo_crist(100000, 2.5);
+
+Il programma genera il file:
+
+    montecarlo_cristalli.root
+
+ATTENZIONE:
+Il comando presuppone che il codice sorgente si chiami
+CosmicMC.cc. Se il file ha un nome diverso, bisogna modificare
+il comando di caricamento.
+
+
+------------------------------------------------------------
+0.3 - QUALI EVENTI VENGONO SALVATI?
+------------------------------------------------------------
+
+Il programma genera n raggi cosmici, ma non salva tutti
+gli eventi.
+
+Un evento viene salvato nel TTree soltanto se il raggio
+attraversa lo scintillatore inferiore.
+
+La condizione utilizzata nel codice è:
+
+    if (down.CheckIntersect(ray)) {
+        ...
+        tree->Fill();
+    }
+
+Questa condizione seleziona i raggi che attraversano
+lo scintillatore superiore e quello inferiore.
+
+È importante distinguere:
+
+    n       = numero totale di raggi generati
+    pairs   = numero di raggi che attraversano anche
+              lo scintillatore inferiore
+
+Il numero
