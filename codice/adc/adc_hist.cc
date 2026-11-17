@@ -20,8 +20,8 @@
 
 void adc_hist() {
 
-    string filename = "exampleADC.root";
-    string format = "root";
+    string filename = "pied_1.csv";
+    string format = "csv";
 
     vector<double> adc[12]; // vettori contenenti i valori ADC grezzi
 
@@ -38,70 +38,36 @@ void adc_hist() {
 
     // Lettura dei dati dal file
 
-    if (format == "txt" || format == "csv") 
-    {
-        ifstream file(filename);
 
-        if (!file.is_open()) {
-            cout << "Errore: impossibile aprire il file!" << endl;
-            return;
-        }
+    ifstream file(filename);
 
-        string line;
-
-        while (getline(file, line)) {
-            stringstream ss(line);
-            double value;
-            int channel = 0;
-
-            while (ss >> value && channel < 12) {
-                adc[channel].push_back(value);
-                channel++;
-            }
-        }
-
-        file.close();
-
-    } else if (format == "root") 
-    {
-
-        TFile *file = TFile::Open(filename.c_str(), "READ"); // apre file in modalità lettura 
-
-        if (!file || file->IsZombie()) { // controlla se il file è stato aperto correttamente
-            cout << "Errore nell'apertura del file ROOT!" << endl;
-            return;
-        }
-
-        TTree *tree = (TTree*)file->Get("adcTree"); // sostituire "NOME_TREE" con il nome effettivo del TTree
-
-        if (!tree) { // controlla se il TTree è stato trovato
-            cout << "TTree non trovato!" << endl;
-            file->Close();
-            return;
-        }
-
-        Long64_t nEntries = tree->GetEntries();
-
-        for (int ch = 0; ch < 12; ch++) {
-
-            double value;
-            string branchName = "adc" + to_string(ch);
-
-            if (tree->SetBranchAddress(branchName.c_str(), &value) < 0) {
-                cout << "Errore nell'associazione del branch "
-                    << branchName << endl;
-                file->Close();
-                return;
-            }
-
-            for (Long64_t i = 0; i < nEntries; i++) {
-                tree->GetEntry(i);
-                adc[ch].push_back(value);
-            }
-
-            tree->ResetBranchAddresses();
-}
+    if (!file.is_open()) {
+        cout << "Errore: impossibile aprire il file!" << endl;
+        return;
     }
+
+    string line;
+    getline(file, line); // salta la prima riga di intestazione
+
+    while (getline(file, line)) {
+        if (line.empty()) continue;
+
+        stringstream ss(line);
+        string cell;
+        int col = 0;
+
+        while (getline(ss, cell, ',')) {
+            // Salta le prime 4 colonne (0..3) e salva ch_1..ch_12 (4..15) in adc[0..11]
+            if (col >= 4 && col < 16 && !cell.empty()) {
+                adc[col - 4].push_back(stod(cell));
+            }
+            col++;
+        }
+    }
+
+    file.close();
+
+    
 
 
 
@@ -109,7 +75,7 @@ void adc_hist() {
 
     TH1D *hist[12];
     TF1 *gauss[12];
-    TCanvas *canvas;
+
 
     for (int ch = 0; ch < 12; ch++) {
 
@@ -176,23 +142,22 @@ void adc_hist() {
 
 
 
-    // Creazione di un'unica canvas
-    canvas = new TCanvas("canvas", "ADC channels", 1200, 800);
 
-    // Suddivisione in 4 colonne e 3 righe
-    canvas->Divide(4, 3);
+    TCanvas *canvas[12];
 
-    // Disegno dei 12 istogrammi
     for (int ch = 0; ch < 12; ch++) {
+            canvas[ch] = new TCanvas(
+                Form("canvas_ch%d", ch),
+                Form("ADC Channel %d", ch),
+                800, 600
+            );
 
-        canvas->cd(ch + 1);
+            canvas[ch]->cd();
+            hist[ch]->Draw();
+            gauss[ch]->Draw("SAME");
 
-        hist[ch]->Draw();
-        gauss[ch]->Draw("SAME");
-    }
-
-    // Aggiornamento della canvas
-    canvas->Modified();
-    canvas->Update();
+            canvas[ch]->Modified();
+            canvas[ch]->Update();
+        }
 }
 
