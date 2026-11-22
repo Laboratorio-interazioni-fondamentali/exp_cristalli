@@ -21,7 +21,6 @@
 #include <TFile.h>
 #include <TTree.h>
 
-using 
 
 // Units: length in meters
 // Units: time in nseconds
@@ -141,6 +140,7 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
   TFile *fileOut = new TFile("montecarlo_cristalli.root", "RECREATE");
   TTree *tree = new TTree("T", "Hit nei cristalli");
 
+  Detector   up( 0. , .53 , 0.09 , .36 , 0.08 );
   CosmicRay ray( exponent , .51, .40); // raggio cosmico passante per scintillatore centrale
   Detector down( 0. , .51 , 0. , .40 , -.425); // i due detector sopra e sotto. 
   Cristallo c32(0.09 , 0.47 , 0.09 , 0.195, -0.385, -0.2817);
@@ -174,7 +174,7 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
       ray.Throw(); // ge  nera raggio cosmico i-esimo
       exponentCheck -> Fill( ray.CosTheta() ); // riempie istogramma con coseno dei raggi.
 
-    if ( down.CheckIntersect( ray ) ) {
+    if ( down.CheckIntersect( ray ) && up.CheckIntersect( ray ) ) {
       pairs++;
 
       // Conteggi per l'efficienza geometrica che avevi già
