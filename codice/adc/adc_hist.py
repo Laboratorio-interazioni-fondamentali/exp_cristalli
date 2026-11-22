@@ -37,6 +37,11 @@ def adc_hist():
         mean_hist = np.mean(data)
         sigma_hist = np.std(data, ddof=1)
 
+        pedestal = np.median(data) # mediana meno sensibile a valore anomali (robusta)
+        sigma_pedestal = np.std(data, ddof=1)
+
+        print(f"Pedestal = {pedestal:.2f} ADC")
+        print(f"Pedestal uncertainty = {sigma_pedestal:.2f} ADC")
 
         # 5. Conversione in pC (0.25 pC/ADC count)
         mean_pC = mean_hist * 0.25
