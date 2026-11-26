@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <TFile.h>
 #include <TTree.h>
+#include <chrono>
 
 
 // Units: length in meters
@@ -135,7 +136,9 @@ public:
 void
 montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici, esponente distribuzione angolare.
 {
-  TH1F * exponentCheck = new TH1F( "exponentCheck_pippo","Check cosTheta", 100,0,1);
+  auto start = std::chrono::high_resolution_clock::now();
+
+  // TH1F * exponentCheck = new TH1F( "exponentCheck_pippo","Check cosTheta", 100,0,1);
 
   TFile *fileOut = new TFile("montecarlo_cristalli.root", "RECREATE");
   TTree *tree = new TTree("T", "Hit nei cristalli");
@@ -172,7 +175,7 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
   for(int i = 0; i < n ; i++)
   {
       ray.Throw(); // ge  nera raggio cosmico i-esimo
-      exponentCheck -> Fill( ray.CosTheta() ); // riempie istogramma con coseno dei raggi.
+      // exponentCheck -> Fill( ray.CosTheta() ); // riempie istogramma con coseno dei raggi.
 
     if ( down.CheckIntersect( ray ) && up.CheckIntersect( ray ) ) {
       pairs++;
@@ -216,6 +219,10 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
     }
 
   }
+  auto stop = std::chrono::high_resolution_clock::now();
+  double elapsed = std::chrono::duration<double>(stop - start).count();
+
+  cout << "Tempo generazione Monte Carlo: "<< elapsed << " secondi" << endl;
 
 
   auto stampaEff = [&](const char* nome, int triples) {
@@ -234,16 +241,17 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
   stampaEff("c32", triples32);
   stampaEff("c33", triples33);
 
-  TF1 f("f","[0] * pow(x,[1])",0,1); 
-  exponentCheck->Fit("f");
-  gStyle->SetOptFit(11111);
+  // TF1 f("f","[0] * pow(x,[1])",0,1); 
+  // exponentCheck->Fit("f");
+  // gStyle->SetOptFit(11111);
 
-  exponentCheck->Draw();
+  // exponentCheck->Draw();
 
 
   fileOut->cd();
   tree->Write();
   fileOut->Close();
+  
 }
 
 
