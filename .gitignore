@@ -1,7 +1,7 @@
 # Prerequisites
 *.d
 *.png
-*.csv
+
 
 # Compiled Object files
 *.slo
@@ -68,3 +68,14 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# File CSV
+*.csv
+
+# File temporanei e lock di Kate/LibreOffice
+.~lock.*
+*.kate-swp
+
+# File ROOT compilati o generati
+*.pcm
+*_ACLiC_dict*
