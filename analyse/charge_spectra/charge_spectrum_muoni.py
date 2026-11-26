@@ -95,15 +95,15 @@ from scipy.optimize import curve_fit
 # ----------------------------------------------------------------------
 # CONFIGURAZIONE: da adattare alla vostra misura
 # ----------------------------------------------------------------------
-PED_FILE = "pied_2.csv"       # run di piedistallo (nessun segnale in tempo)
-MUON_FILE = "muoni_1.csv"     # run con trigger muoni (stesso formato)
+PED_FILE = "piedistalllo.csv"       # run di piedistallo (nessun segnale in tempo)
+MUON_FILE = "muon_ucd.csv"     # run con trigger muoni (stesso formato)
 # Canali ADC collegati ai 6 cristalli (ATTENZIONE: verificare la channel map!)
-CRYSTAL_CH = ["ch_1", "ch_2", "ch_3", "ch_4", "ch_5", "ch_6"]
+CRYSTAL_CH = ["ch_7", "ch_8", "ch_9", "ch_10", "ch_11", "ch_12"]
 ADC_MAX = 1023                # fondo scala in conteggi (controllare sul manuale 2249A)
 LSB_PC = 0.25                 # pC/conteggio: PLACEHOLDER, usare il valore del punto 4
 N_SIGMA = 5                   # soglia di hit in unita' di sigma del piedistallo
 BIN_COUNTS = 4                # larghezza dei bin dello spettro in conteggi ADC
-REF_CH = "ch_1"               # canale di riferimento per l'equalizzazione
+REF_CH = "ch_7"               # canale di riferimento per l'equalizzazione
 VALID_MASK = "FFF"            # Q/X mask attesa se tutti i 12 canali hanno risposto
 
 
