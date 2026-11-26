@@ -1,98 +1,130 @@
-============================================================
-          GUIDA RAPIDA ALL'ANALISI ROOT
-       TELESCOPIO A 6 CRISTALLI - MONTE CARLO
-============================================================
+================================================================================
+             GUIDA COMPLETA ALL'ANALISI ROOT - MONTE CARLO CRISTALLI
+================================================================================
 
-File di simulazione: montecarlo_cristalli.root
-
-
-============================================================
-0. GENERAZIONE DEL FILE MONTE CARLO
-============================================================
-
-------------------------------------------------------------
-0.1 - CHE COSA FA IL CODICE?
-------------------------------------------------------------
-
-Il programma CosmicMC.cc simula il passaggio di raggi cosmici
-attraverso un telescopio composto da:
-
-- 3 scintillatori plastici, utilizzati per selezionare le
-  coincidenze;
-- 6 cristalli Cherenkov, disposti su 3 piani, con 2 cristalli
-  per ogni piano.
-
-I raggi cosmici vengono generati con una distribuzione
-angolare proporzionale a:
-
-    dN/d(cos(theta)) proporzionale a cos(theta)^n
-
-Dove n è l'esponente della distribuzione, scelto dall'utente.
-
-La direzione azimutale PHI è uniforme tra 0 e 2*PI.
-
-I punti di partenza dei raggi sono distribuiti uniformemente
-sulla superficie dello scintillatore superiore.
-
-Il programma calcola la traiettoria di ogni raggio e verifica
-quali rivelatori vengono attraversati.
+File sorgente:      montecarlo_crist.cc
+File ROOT generato: montecarlo_cristalli.root
+TTree salvato:      "T" (Hit nei cristalli)
 
 
-------------------------------------------------------------
-0.2 - COME GENERARE IL FILE?
-------------------------------------------------------------
+================================================================================
+1. COSA SIMULA IL CODICE E QUALI EVENTI SALVA
+================================================================================
 
-Nel codice è presente la funzione:
+1.1 - Geometria e generazione dei raggi
+--------------------------------------------------------------------------------
+Il programma simula il passaggio di n raggi cosmici attraverso un telescopio
+composto da:
+- 2 scintillatori di trigger:
+  * 'up'   a z = +0.080 m  (x in [0.00, 0.53] m, y in [0.09, 0.36] m)
+  * 'down' a z = -0.425 m  (x in [0.00, 0.51] m, y in [0.00, 0.40] m)
+- 6 cristalli di vetro al piombo disposti su 3 piani (2 per piano):
+  * Indice [0] -> c11 : piano alto,   z in [-0.1783, -0.0750] m, y in [0.090, 0.195] m
+  * Indice [1] -> c12 : piano alto,   z in [-0.1783, -0.0750] m, y in [0.195, 0.300] m
+  * Indice [2] -> c21 : piano medio,  z in [-0.2817, -0.1783] m, y in [0.090, 0.195] m
+  * Indice [3] -> c22 : piano medio,  z in [-0.2817, -0.1783] m, y in [0.195, 0.300] m
+  * Indice [4] -> c32 : piano basso,  z in [-0.3850, -0.2817] m, y in [0.090, 0.195] m
+  * Indice [5] -> c33 : piano basso,  z in [-0.3850, -0.2817] m, y in [0.195, 0.300] m
+  (Tutti i cristalli hanno x in [0.09, 0.47] m; unita': metri).
 
-    void montecarlo_crist(int n, double exponent)
+Ogni raggio viene generato sul piano z = 0 m con punto (x, y) uniforme su
+[0, 0.51] x [0, 0.40] m, angolo azimutale phi uniforme in [0, 2*pi] e
+distribuzione zenitale dN/d(cos(theta)) proporzionale a cos(theta)^exponent.
 
-I parametri sono:
+1.2 - Selezione eventi (Trigger)
+--------------------------------------------------------------------------------
+Il programma genera 'n' raggi totali, ma nel TTree "T" salva SOLO gli eventi
+che soddisfano la coincidenza doppia tra i due scintillatori:
 
-    n         = numero di raggi cosmici da simulare
-    exponent  = esponente della distribuzione angolare
+    down.CheckIntersect(ray) && up.CheckIntersect(ray)
 
-ESEMPIO:
+Il numero di eventi salvati nel TTree e' quindi pari a 'pairs' (non a 'n').
 
-Per simulare 100.000 raggi cosmici con una distribuzione
-proporzionale a cos(theta)^2.5, digitare nel prompt di ROOT:
+1.3 - Output a terminale e variabili (Branch) nel TTree "T"
+--------------------------------------------------------------------------------
+Durante l'esecuzione, il codice:
+- Stampa a terminale il numero di coincidenze doppie ('pairs') e l'efficienza
+  geometrica (triples / pairs +/- errore binomiale) per ciascuno dei 6 cristalli.
+- Esegue un fit con [0]*x^[1] sull'istogramma 'exponentCheck_pippo' per
+  verificare l'esponente angolare generato.
+- Salva nel TTree "T" del file 'montecarlo_cristalli.root' i seguenti array
+  di lunghezza 6 (uno per cristallo, k = 0..5):
 
-    .L CosmicMC.cc++
-    montecarlo_crist(100000, 2.5);
-
-Il programma genera il file:
-
-    montecarlo_cristalli.root
-
-ATTENZIONE:
-Il comando presuppone che il codice sorgente si chiami
-CosmicMC.cc. Se il file ha un nome diverso, bisogna modificare
-il comando di caricamento.
+  * R[6]    (double) : lunghezza percorsa dentro il cristallo [m]
+                       (vale 0.0 se il raggio non ha colpito il cristallo k)
+  * xin[6], yin[6], zin[6]    (double) : punto di ingresso nel cristallo [m]
+  * xout[6], yout[6], zout[6] (double) : punto di uscita dal cristallo [m]
+                                         (valgono -999.0 se mancato)
 
 
-------------------------------------------------------------
-0.3 - QUALI EVENTI VENGONO SALVATI?
-------------------------------------------------------------
+================================================================================
+2. COME COMPILARE ED ESEGUIRE DA TERMINALE CON ROOT
+================================================================================
 
-Il programma genera n raggi cosmici, ma non salva tutti
-gli eventi.
+Metodo A - Comando diretto da terminale (compila ed esegue in un colpo solo):
+    root -l 'montecarlo_crist.cc++(100000, 2.5)'
 
-Un evento viene salvato nel TTree soltanto se il raggio
-attraversa lo scintillatore inferiore.
+    (Nota: '++' forza la ricompilazione creando montecarlo_crist_cc.so;
+     100000 = numero di raggi generati, 2.5 = esponente di cos(theta)).
 
-La condizione utilizzata nel codice è:
+Metodo B - Dall'interno della sessione interattiva di ROOT:
+    root -l
+    root [0] .L montecarlo_crist.cc++
+    root [1] montecarlo_crist(100000, 2.5)
+    root [2] .q
 
-    if (down.CheckIntersect(ray)) {
-        ...
-        tree->Fill();
-    }
 
-Questa condizione seleziona i raggi che attraversano
-lo scintillatore superiore e quello inferiore.
+================================================================================
+3. COME APRIRE IL FILE ROOT E ANALIZZARE I DATI
+================================================================================
 
-È importante distinguere:
+3.1 - Apertura file e ispezione struttura
+--------------------------------------------------------------------------------
+Da terminale:
+    root -l montecarlo_cristalli.root
 
-    n       = numero totale di raggi generati
-    pairs   = numero di raggi che attraversano anche
-              lo scintillatore inferiore
+Dentro ROOT:
+    root [0] .ls                  // mostra gli oggetti nel file (TTree "T")
+    root [1] T->Print()           // mostra tutti i branch (R, xin, yin, ...)
+    root [2] T->GetEntries()      // restituisce il numero di coincidenze (pairs)
+    root [3] T->Show(0)           // stampa tutti i valori del primo evento salvato
+    root [4] new TBrowser         // apre l'interfaccia grafica per cliccare i branch
 
-Il numero
+3.2 - Comandi per plottare la lunghezza percorsa R[k]
+--------------------------------------------------------------------------------
+IMPORTANTE: per ogni cristallo bisogna sempre applicare il taglio "R[k] > 0",
+altrimenti il picco a zero (eventi in cui il cristallo non e' stato colpito)
+schiaccia l'istogramma!
+
+- Distribuzione di R per un singolo cristallo (es. k=0 -> c11):
+    T->Draw("R[0]", "R[0] > 0")
+
+- Distribuzione di R in centimetri (moltiplicando per 100):
+    T->Draw("R[0]*100", "R[0] > 0")
+
+- Confronto tra due cristalli sovrapposti (es. c11 blu e c12 rosso):
+    T->Draw("R[0]", "R[0] > 0")
+    T->SetLineColor(kRed)
+    T->Draw("R[1]", "R[1] > 0", "same")
+
+- Salvare l'istogramma di R[0] in un oggetto TH1F per leggere media ed RMS:
+    T->Draw("R[0]>>hR0(100, 0, 0.45)", "R[0] > 0")
+    hR0->GetMean()
+    hR0->GetRMS()
+
+3.3 - Altri plot utili (tracce, coordinate di ingresso/uscita, coincidenze)
+--------------------------------------------------------------------------------
+- Mappa 2D (x, y) dei punti di ingresso sul cristallo c11:
+    T->Draw("yin[0]:xin[0]", "R[0] > 0", "colz")
+
+- Distribuzione della coordinata z di ingresso in c11 (top vs pareti laterali):
+    T->Draw("zin[0]", "R[0] > 0")
+
+- Eventi che attraversano in colonna tutti e 3 i cristalli di sinistra (c11, c21, c32):
+    T->Draw("R[0]+R[2]+R[4]", "R[0]>0 && R[2]>0 && R[4]>0")
+
+- Eventi in cui un raggio attraversa entrambi i cristalli dello stesso piano (c11 e c12):
+    T->GetEntries("R[0]>0 && R[1]>0")
+
+- Salvare l'ultimo grafico visualizzato in PNG/PDF:
+    gPad->SaveAs("grafico_R.png")
