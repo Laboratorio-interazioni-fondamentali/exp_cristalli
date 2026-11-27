@@ -95,13 +95,13 @@ from scipy.optimize import curve_fit
 # ----------------------------------------------------------------------
 # CONFIGURAZIONE: da adattare alla vostra misura
 # ----------------------------------------------------------------------
-PED_FILE = "piedistalllo.csv"       # run di piedistallo (nessun segnale in tempo)
+PED_FILE = "piedistallo_dualtimer.csv"       # run di piedistallo (nessun segnale in tempo)
 MUON_FILE = "muon_ucd.csv"     # run con trigger muoni (stesso formato)
 # Canali ADC collegati ai 6 cristalli (ATTENZIONE: verificare la channel map!)
 CRYSTAL_CH = ["ch_7", "ch_8", "ch_9", "ch_10", "ch_11", "ch_12"]
 ADC_MAX = 1023                # fondo scala in conteggi (controllare sul manuale 2249A)
 LSB_PC = 0.25                 # pC/conteggio: PLACEHOLDER, usare il valore del punto 4
-N_SIGMA = 5                   # soglia di hit in unita' di sigma del piedistallo
+N_SIGMA = 9                   # soglia di hit in unita' di sigma del piedistallo
 BIN_COUNTS = 4                # larghezza dei bin dello spettro in conteggi ADC
 REF_CH = "ch_7"               # canale di riferimento per l'equalizzazione
 VALID_MASK = "FFF"            # Q/X mask attesa se tutti i 12 canali hanno risposto
@@ -216,9 +216,9 @@ def fit_peak(centers, counts):
     mu0, a0 = centers[i0], counts[i0] # Stime iniziali di centro e altezza per il fit
     # finestra di fit: bin contigui al massimo con conteggi > 40% del massimo
     lo, hi = i0, i0
-    while lo > 0 and smooth[lo - 1] > 0.4 * smooth[i0]:
+    while lo > 0 and smooth[lo - 1] > 0.2 * smooth[i0]:
         lo -= 1
-    while hi < len(counts) - 1 and smooth[hi + 1] > 0.4 * smooth[i0]:
+    while hi < len(counts) - 1 and smooth[hi + 1] > 0.2 * smooth[i0]:
         hi += 1
 
     # Aggiunge 1 bin di margine per lato, evitando di uscire dai bordi dell'array (0 e len-1)
@@ -348,7 +348,7 @@ def spectra_table_and_plot(q, hit, ped, summary, channels, logy=True):
         
         # 1. Disegna lo spettro completo (da -10 conteggi fino a hi) per mostrare piedistallo e soglia
         c, n, e = make_hist(q[ch][q[ch] > -10 ], -10 , hi, width)           # c centri bin, n conteggi bin, e errori poisson fatti da make_hist
-        ax.errorbar(c, n, yerr=e, fmt=".", ms=3, color="k", label="dati")   # plot histogramma con piedistallo
+        ax.bar(c, n, width=width, yerr=e, capsize=2, color="steelblue", edgecolor="black", linewidth=0.5, alpha=0.8, label="Dati")   # plot histogramma con piedistallo
         
         # 2. Usa solo gli eventi sopra soglia (hit) per cercare e fittare il picco dei muoni
         ch_c, ch_n, _ = make_hist(q[ch][hit[ch]], 0, hi, width)
