@@ -143,28 +143,15 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
   TFile *fileOut = new TFile("montecarlo_cristalli.root", "RECREATE");
   TTree *tree = new TTree("T", "Hit nei cristalli");
 
-// detector centrale genera raggi
-  Detector   up( 0. , .53 , 0.09 , .36 , 0.08 ); // il detector sopra.
-  CosmicRay ray( exponent , .51, .40); // raggio cosmico passante per scintillatore centrale 
-  Cristallo c11(0.09 , 0.47 , 0.1 , 0.205, -0.13, -0.025);
-  Cristallo c12(0.09 , 0.47 , 0.205 , 0.31, -0.13, -0.025);
-  Cristallo c21(0.09 , 0.47 , 0.1 , 0.205, -0.235, -0.13);
-  Cristallo c22(0.09 , 0.47 , 0.205 , 0.31, -0.235, -0.13);
-  Cristallo c31(0.09 , 0.47 , 0.1 , 0.205, -0.34, -0.235);
-  Cristallo c32(0.09 , 0.47 , 0.205 , 0.31, -0.34, -0.235);
-  Detector down( 0. , .51 , 0. , .40 , -.425); // il detector sotto.
-
-
-// // detector sopra genera raggi
-//   Detector   up( 0, 0.51, -0.09, 0.31, -0.08); // il detector sotto.
-//   CosmicRay ray( exponent , 0.53, 0.27); // raggio cosmico passante per scintillatore centrale 
-//   Cristallo c11( 0.09 , 0.47 , 0.01  , 0.115 , -0.21  , -0.105 );
-//   Cristallo c12( 0.09 , 0.47 , 0.115 , 0.22  , -0.21  , -0.105 );
-//   Cristallo c21( 0.09 , 0.47 , 0.01  , 0.115 , -0.315 , -0.21  );
-//   Cristallo c22( 0.09 , 0.47 , 0.115 , 0.22  , -0.315 , -0.21  );
-//   Cristallo c31( 0.09 , 0.47 , 0.01  , 0.115 , -0.42  , -0.315 );
-//   Cristallo c32( 0.09 , 0.47 , 0.115 , 0.22  , -0.42  , -0.315 );
-//   Detector down( 0, 0.51, -0.09, 0.31, -0.505); // il detector sotto.
+  Detector   up( 0. , .53 , 0.09 , .36 , 0.08 );
+  CosmicRay ray( exponent , .51, .40); // raggio cosmico passante per scintillatore centrale
+  Detector down( 0. , .51 , 0. , .40 , -.425); // i due detector sopra e sotto. 
+  Cristallo c32(0.09 , 0.47 , 0.09 , 0.195, -0.385, -0.2817);
+  Cristallo c33(0.09 , 0.47 , 0.195 , 0.30, -0.385, -0.2817);
+  Cristallo c21(0.09 , 0.47 , 0.09 , 0.195, -0.2817, -0.1783);
+  Cristallo c22(0.09 , 0.47 , 0.195 , 0.30, -0.2817, -0.1783);
+  Cristallo c11(0.09 , 0.47 , 0.09 , 0.195, -0.1783, -0.075);
+  Cristallo c12(0.09 , 0.47 , 0.195 , 0.30, -0.1783, -0.075);
 
   Cristallo cristalli[6] = { c11, c12, c21, c22, c31, c32 };
 
