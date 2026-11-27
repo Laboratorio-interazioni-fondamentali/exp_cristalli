@@ -16,4 +16,9 @@ plt.imshow(P, cmap="Blues", vmin=0, vmax=1)
 plt.colorbar(label="P(j | i)")
 plt.xlabel("Cristallo j")
 plt.ylabel("Cristallo i (dato)")
+
+plt.figure()
+plt.hist(R[R > 0], bins=100, edgecolor="black")
+plt.xlabel("Lunghezza percorsa R [m]")
+
 plt.show()
