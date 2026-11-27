@@ -44,8 +44,9 @@ class Cristal:
 
     def length(self, ray):
         z_enter, z_exit=self.intersect(ray)
-        dz=np.maximum(0., z_enter- z_exit)
-        return dz/ray.costh
+        mask= z_enter>z_exit
+        dz=z_enter[mask]-z_exit[mask]
+        return dz/ray.costh[mask]
               
 class Ray:
 
@@ -89,7 +90,7 @@ cri=[cri1,cri2,cri3, cri4, cri5, cri6]
 detinf=Detector(0, 0.51, 0., 0.40, -0.425)
 
 #fisso grandezze significative
-n=100000
+n=10000000
 expo=2.5
 
 #genero casualmente dai
@@ -105,22 +106,26 @@ raggi=Ray(x0, y0, costh, phi)
 
 #questo parte trovo l'accettanza geometrica usando in doppia rivelatore inferiore e centrale e in singola i 6 cristalli
 hit1=detinf.hit(raggi)
+raggi_doppie=Ray(x0[hit1], y0[hit1], costh[hit1], phi[hit1])
 doppie=np.sum(hit1)
 a=0
-length=[]
+l=[]
 for i in cri:
     a+=1
-    hit2=i.hit(raggi)
-    triple=np.sum(hit2&hit1)
-    print(f"l'accettanza del cristallo {a} è {(triple/doppie):.4f} ")
-    length.extend(i.length(raggi))
+    hit2=i.hit(raggi_doppie)
+    triple=np.sum(hit2)
+    eff=(triple/doppie)
+    err=np.sqrt(eff*(1-eff)/doppie)
+    print(f"l'accettanza del cristallo {a} è {eff:.4f}pm{err:.4f}  ")
+    l.extend(i.length(raggi_doppie))
     
-plt.hist(length, bins="auto",range=(0.0001, max(length)), edgecolor="black")
+plt.hist(l, bins="auto", edgecolor="black")
+t1=time.time()
 plt.show()
 
 
 
 #print del tempo impiegato e di varie efficienze 
-t1=time.time()
+
 print(f"Tempo di esecuzione: {(t1-t0):.2f}")
 

@@ -146,12 +146,12 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
   Detector   up( 0. , .53 , 0.09 , .36 , 0.08 );
   CosmicRay ray( exponent , .51, .40); // raggio cosmico passante per scintillatore centrale
   Detector down( 0. , .51 , 0. , .40 , -.425); // i due detector sopra e sotto. 
-  Cristallo c32(0.09 , 0.47 , 0.09 , 0.195, -0.385, -0.2817);
-  Cristallo c33(0.09 , 0.47 , 0.195 , 0.30, -0.385, -0.2817);
-  Cristallo c21(0.09 , 0.47 , 0.09 , 0.195, -0.2817, -0.1783);
-  Cristallo c22(0.09 , 0.47 , 0.195 , 0.30, -0.2817, -0.1783);
-  Cristallo c11(0.09 , 0.47 , 0.09 , 0.195, -0.1783, -0.075);
-  Cristallo c12(0.09 , 0.47 , 0.195 , 0.30, -0.1783, -0.075);
+  Cristallo c32(0.09, 0.47, 0.205, 0.31, -0.34, -0.235);
+  Cristallo c33(0.09, 0.47, 0.1, 0.205, -0.34, -0.235);
+  Cristallo c21(0.09, 0.47, 0.1, 0.205, -0.235, -0.13);
+  Cristallo c22(0.09, 0.47, 0.205, 0.31, -0.235, -0.13);
+  Cristallo c11(0.09, 0.47, 0.1, 0.205, -0.13, -0.025);
+  Cristallo c12(0.09, 0.47, 0.205, 0.31, -0.13, -0.025);
 
   Cristallo cristalli[6] = { c11, c12, c21, c22, c32, c33 };
 
