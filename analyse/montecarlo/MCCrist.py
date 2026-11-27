@@ -63,22 +63,36 @@ class Ray:
         y=self.y0+z*self.ty
         return x,y
     
-#sezione geometria detector da modificare a piacimento
-expo=200000
-sizex=0.53
-sizey=0.27
-detcen=Detector(0, 0.51, -0.09, 0.31, -0.08)
-cri1=Cristal(0.09, 0.47, 0.01, 0.115, -0.105, -0.21)
-cri2=Cristal(0.09, 0.47, 0.115, 0.22, -0.105, -0.21)
-cri3=Cristal(0.09, 0.47, 0.01, 0.115, -0.21, -0.315)
-cri4=Cristal(0.09, 0.47, 0.115, 0.22, -0.21, -0.315)
-cri5=Cristal(0.09, 0.47, 0.01, 0.115, -0.315, -0.42)
-cri6=Cristal(0.09, 0.47, 0.115, 0.22, -0.315, -0.42)
-detinf=Detector(0, 0.51, -0.09, 0.31, -0.505)
-n=1000000
-doppie=0
-triple=0
+#sezione geometria detector da modificare a piacimento, caso1: genero da superiore
+# sizex=0.53
+# sizey=0.27
+# detcen=Detector(0, 0.51, -0.09, 0.31, -0.08)
+# cri1=Cristal(0.09, 0.47, 0.01, 0.115, -0.105, -0.21)
+# cri2=Cristal(0.09, 0.47, 0.115, 0.22, -0.105, -0.21)
+# cri3=Cristal(0.09, 0.47, 0.01, 0.115, -0.21, -0.315)
+# cri4=Cristal(0.09, 0.47, 0.115, 0.22, -0.21, -0.315)
+# cri5=Cristal(0.09, 0.47, 0.01, 0.115, -0.315, -0.42)
+# cri6=Cristal(0.09, 0.47, 0.115, 0.22, -0.315, -0.42)
+# detinf=Detector(0, 0.51, -0.09, 0.31, -0.505)
 
+#sezione geometria detector da modificare a piacimento, caso1: genero da centrale
+sizex=0.51
+sizey=0.40
+detsup=Detector(0, 0.53, 0.09, 0.36, 0.08)
+cri1=Cristal(0.09, 0.47, 0.1, 0.205, -0.025, -0.13)
+cri2=Cristal(0.09, 0.47, 0.205, 0.31, -0.025, -0.13)
+cri3=Cristal(0.09, 0.47, 0.1, 0.205, -0.13, -0.235)
+cri4=Cristal(0.09, 0.47, 0.205, 0.31, -0.13, -0.235)
+cri5=Cristal(0.09, 0.47, 0.1, 0.205, -0.235, -0.34)
+cri6=Cristal(0.09, 0.47, 0.205, 0.31, -0.235, -0.34)
+cri=[cri1,cri2,cri3, cri4, cri5, cri6]
+detinf=Detector(0, 0.51, 0., 0.40, -0.425)
+
+#fisso grandezze significative
+n=100000
+expo=2.5
+
+#genero casualmente dai
 t0=time.time()
 x0=sizex*np.random.random(n)
 y0=sizey*np.random.random(n)
@@ -86,11 +100,27 @@ costh=(np.random.random(n))**(1/(1+expo))
 phi=2*np.pi*np.random.random(n)
 raggi=Ray(x0, y0, costh, phi)
 
-hit1=cri1.hit(raggi)
-hit2=cri3.hit(raggi)
-doppie=np.sum(hit1)
-triple=np.sum(hit1 & hit2)
-t1=time.time()
+##ogni sezione da qui in avanti ha uno scopo: decommenta solo ciò che ti serve
 
-print(f"efficienza è {(doppie/n):.2f}, {(doppie/triple):.2f}, ci ho messo {(t1-t0):.2f}")
+
+#questo parte trovo l'accettanza geometrica usando in doppia rivelatore inferiore e centrale e in singola i 6 cristalli
+hit1=detinf.hit(raggi)
+doppie=np.sum(hit1)
+a=0
+length=[]
+for i in cri:
+    a+=1
+    hit2=i.hit(raggi)
+    triple=np.sum(hit2&hit1)
+    print(f"l'accettanza del cristallo {a} è {(triple/doppie):.4f} ")
+    length.extend(i.length(raggi))
+    
+plt.hist(length, bins="auto",range=(0.0001, max(length)), edgecolor="black")
+plt.show()
+
+
+
+#print del tempo impiegato e di varie efficienze 
+t1=time.time()
+print(f"Tempo di esecuzione: {(t1-t0):.2f}")
 
