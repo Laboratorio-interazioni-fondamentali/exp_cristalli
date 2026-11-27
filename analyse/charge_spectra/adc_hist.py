@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 
 
 def adc_hist():
-    filename = "pied_1.csv"
+    filename = "piedistallo_dualtimer.csv"
     print(f"File: {filename}")
 
     # 1. Lettura dei dati dal CSV
@@ -20,7 +20,7 @@ def adc_hist():
     bin_edges = np.arange(-0.5, 1024.5, 1.0)
     bin_centers = 0.5 * (bin_edges[:-1] + bin_edges[1:])
 
-    for ch in range(12):
+    for ch in range(6, 12):
         col_name = f"ch_{ch + 1}"
         data = df[col_name].dropna().to_numpy(dtype=float)
 
