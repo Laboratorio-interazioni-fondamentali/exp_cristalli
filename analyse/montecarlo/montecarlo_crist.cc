@@ -143,17 +143,30 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
   TFile *fileOut = new TFile("montecarlo_cristalli.root", "RECREATE");
   TTree *tree = new TTree("T", "Hit nei cristalli");
 
-  Detector   up( 0. , .53 , 0.09 , .36 , 0.08 );
-  CosmicRay ray( exponent , .51, .40); // raggio cosmico passante per scintillatore centrale
-  Detector down( 0. , .51 , 0. , .40 , -.425); // i due detector sopra e sotto. 
-  Cristallo c32(0.09 , 0.47 , 0.09 , 0.195, -0.385, -0.2817);
-  Cristallo c33(0.09 , 0.47 , 0.195 , 0.30, -0.385, -0.2817);
-  Cristallo c21(0.09 , 0.47 , 0.09 , 0.195, -0.2817, -0.1783);
-  Cristallo c22(0.09 , 0.47 , 0.195 , 0.30, -0.2817, -0.1783);
-  Cristallo c11(0.09 , 0.47 , 0.09 , 0.195, -0.1783, -0.075);
-  Cristallo c12(0.09 , 0.47 , 0.195 , 0.30, -0.1783, -0.075);
+// detector centrale genera raggi
+  Detector   up( 0. , .53 , 0.09 , .36 , 0.08 ); // il detector sopra.
+  CosmicRay ray( exponent , .51, .40); // raggio cosmico passante per scintillatore centrale 
+  Cristallo c11(0.09 , 0.47 , 0.1 , 0.205, -0.13, -0.025);
+  Cristallo c12(0.09 , 0.47 , 0.205 , 0.31, -0.13, -0.025);
+  Cristallo c21(0.09 , 0.47 , 0.1 , 0.205, -0.235, -0.13);
+  Cristallo c22(0.09 , 0.47 , 0.205 , 0.31, -0.235, -0.13);
+  Cristallo c31(0.09 , 0.47 , 0.1 , 0.205, -0.34, -0.235);
+  Cristallo c32(0.09 , 0.47 , 0.205 , 0.31, -0.34, -0.235);
+  Detector down( 0. , .51 , 0. , .40 , -.425); // il detector sotto.
 
-  Cristallo cristalli[6] = { c11, c12, c21, c22, c32, c33 };
+
+// // detector sopra genera raggi
+//   Detector   up( 0, 0.51, -0.09, 0.31, -0.08); // il detector sotto.
+//   CosmicRay ray( exponent , 0.53, 0.27); // raggio cosmico passante per scintillatore centrale 
+//   Cristallo c11( 0.09 , 0.47 , 0.01  , 0.115 , -0.21  , -0.105 );
+//   Cristallo c12( 0.09 , 0.47 , 0.115 , 0.22  , -0.21  , -0.105 );
+//   Cristallo c21( 0.09 , 0.47 , 0.01  , 0.115 , -0.315 , -0.21  );
+//   Cristallo c22( 0.09 , 0.47 , 0.115 , 0.22  , -0.315 , -0.21  );
+//   Cristallo c31( 0.09 , 0.47 , 0.01  , 0.115 , -0.42  , -0.315 );
+//   Cristallo c32( 0.09 , 0.47 , 0.115 , 0.22  , -0.42  , -0.315 );
+//   Detector down( 0, 0.51, -0.09, 0.31, -0.505); // il detector sotto.
+
+  Cristallo cristalli[6] = { c11, c12, c21, c22, c31, c32 };
 
   // Array per salvare ingresso, uscita e lunghezza percorsa nei 6 cristalli
   double xin[6], yin[6], zin[6];
@@ -177,7 +190,7 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
       ray.Throw(); // ge  nera raggio cosmico i-esimo
       // exponentCheck -> Fill( ray.CosTheta() ); // riempie istogramma con coseno dei raggi.
 
-    if ( down.CheckIntersect( ray ) && up.CheckIntersect( ray ) ) {
+    if ( down.CheckIntersect( ray )  ) { // aggiungere '&& up.CheckIntersect( ray )' se si vuole concidenza con up
       pairs++;
 
       // Conteggi per l'efficienza geometrica che avevi già
@@ -185,8 +198,8 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
       if ( c12.CheckIntersect( ray ) ) triples12++;
       if ( c21.CheckIntersect( ray ) ) triples21++;
       if ( c22.CheckIntersect( ray ) ) triples22++;
-      if ( c32.CheckIntersect( ray ) ) triples32++;
-      if ( c33.CheckIntersect( ray ) ) triples33++;
+      if ( c31.CheckIntersect( ray ) ) triples32++;
+      if ( c32.CheckIntersect( ray ) ) triples33++;
 
       // Ciclo sui 6 cristalli per riempire gli array del TTree
       for (int k = 0; k < 6; k++) 
@@ -222,7 +235,7 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
   auto stop = std::chrono::high_resolution_clock::now();
   double elapsed = std::chrono::duration<double>(stop - start).count();
 
-  cout << "Tempo generazione Monte Carlo: "<< elapsed << " secondi" << endl;
+  cout << "Tempo generazione Monte Carlo e scrittura: "<< elapsed << " secondi" << endl;
 
 
   auto stampaEff = [&](const char* nome, int triples) {
@@ -238,8 +251,8 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
   stampaEff("c12", triples12);
   stampaEff("c21", triples21);
   stampaEff("c22", triples22);
-  stampaEff("c32", triples32);
-  stampaEff("c33", triples33);
+  stampaEff("c31", triples32);
+  stampaEff("c32", triples33);
 
   // TF1 f("f","[0] * pow(x,[1])",0,1); 
   // exponentCheck->Fit("f");
