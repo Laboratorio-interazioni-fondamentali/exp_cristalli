@@ -5,23 +5,14 @@ from scipy.stats import norm
 colonne = [10, 11, 12, 13, 14, 15]
 dati = np.loadtxt("analyse/charge_spectra/muon_ucd.csv", delimiter=",", skiprows=1, usecols=colonne)
 pedestal=np.loadtxt("analyse/charge_spectra/piedistallo_dualtimer.csv", delimiter=",", skiprows=1, usecols=colonne)
-
 ped_mean=np.mean(pedestal[:,], axis=0)
+ped_median=np.median(pedestal[:,], axis=0)
 ped_dvst=np.std(pedestal[:,], axis=0, ddof=1)
+ndati=len(dati[:, 0])
+nped=len(pedestal[:, 0])
+norm=ndati/nped
 
-#test statistici
-zpied=(pedestal-ped_mean)/ped_dvst
-zmuoni=(dati-ped_mean)/ped_dvst
-
-soglie = [3.0, 5.0, 7.0, 10.0]#quante sigma di distanza
-
-for z in soglie:
-    alpha_th = norm.sf(z)  # 1 - Phi(z)
-    falsi_emp = np.sum(zpied > z, axis=0)
-    frac_sig = np.mean(zmuoni > z, axis=0)
-    print(f"per {z} sigma, {alpha_th:<13.2e}, {str(falsi_emp)}, {np.round(frac_sig, 3)}")
-
-
+##attiva questa sezione per matrice di correlazione dei conteggi
 # ncri=dati.shape[1] 
 # hit=dati>(ped_mean+5*ped_dvst)
 # matr=np.zeros((ncri, ncri))
@@ -40,3 +31,24 @@ for z in soglie:
 
 # print("Matrice efficienze:\n", matr_round)
 # print("Matrice errori:\n", err_round)
+
+#test statistici
+zpied=(pedestal-ped_mean)/ped_dvst
+zmuoni=(dati-ped_mean)/ped_dvst
+soglie =np.linspace(0, 10, 200)#quante sigma di distanza
+signific=np.zeros((len(soglie), dati.shape[1]))
+for i, z in enumerate(soglie):
+    Sig_i=np.sum(zmuoni>z, axis=0)
+    Back_i=np.sum(zpied>z, axis=0)
+    Backg=Back_i*norm
+    Sig=Sig_i-Backg
+    signific[i]=Sig/np.sqrt(Sig+Backg)
+
+ind_max=np.argmax(signific, axis=0)
+z_best=soglie[ind_max]
+maxsig=signific[ind_max, np.arange(dati.shape[1])]
+
+for col, z_opt, s_val in zip(colonne, z_best, maxsig):
+    print(f"Canale {col}: soglia ottimale = {z_opt:.2f} sigma (S/sqrt(S+B) = {s_val:.2f})")
+
+

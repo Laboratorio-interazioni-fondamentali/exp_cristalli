@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 
 
 def adc_hist():
-    filename = "pied_1.csv"
+    filename = "muon_ucd.csv"
     print(f"File: {filename}")
 
     # 1. Lettura dei dati dal CSV
