@@ -11,6 +11,17 @@ coinc = hit.T @ hit # prodotto matriciale # prodotto matriciale tra hit traspost
 
 P = coinc / np.diag(coinc)[:, None]  # P[i, j] = P(j colpisce | i colpisce) divido ogni riga i per numero eventi del cristallo i
 
+
+# Correlazione delle distanze percorse
+n = R.shape[1]
+corr = np.zeros((n, n))
+
+corr = np.corrcoef(R, rowvar=False)
+
+print("Matrice di correlazione:")
+print(np.round(corr, 3))
+
+
 print(np.round(P, 3))
 plt.imshow(P, cmap="Blues", vmin=0, vmax=1)
 plt.colorbar(label="P(j | i)")
@@ -21,4 +32,10 @@ plt.figure()
 plt.hist(R[R > 0], bins=100, edgecolor="black")
 plt.xlabel("Lunghezza percorsa R [m]")
 
+plt.figure()
+plt.imshow(corr, cmap="coolwarm", vmin=-1, vmax=1)
+plt.colorbar(label="Correlazione Pearson")
+plt.xlabel("Cristallo j")
+plt.ylabel("Cristallo i")
+plt.title("Correlazione delle lunghezze percorse")
 plt.show()
