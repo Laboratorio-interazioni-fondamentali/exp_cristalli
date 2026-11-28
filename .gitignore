@@ -72,8 +72,6 @@ vcpkg_installed/
 Testing/
 .cache/
 
-# File CSV
-*.csv
 
 # File temporanei e lock di Kate/LibreOffice
 .~lock.*
