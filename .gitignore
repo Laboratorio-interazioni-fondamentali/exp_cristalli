@@ -2,6 +2,9 @@
 *.d
 *.png
 
+#ignora file root
+*.root
+
 
 # Compiled Object files
 *.slo
