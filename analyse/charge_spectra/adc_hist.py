@@ -4,7 +4,10 @@ import pandas
 import matplotlib.pyplot as plt
 
 
-def adc_hist(filename):
+
+
+def adc_hist():
+    filename = "muon_ucd.csv"
     print(f"File: {filename}")
 
     # 1. Lettura dei dati dal CSV
