@@ -5,27 +5,32 @@ import time
 rng = np.random.default_rng(seed=1)
 
 class Detector:
-    def __init__(self, xmin, xmax, ymin, ymax, z0):
+    def __init__(self, xmin, xmax, ymin, ymax, z0, eff=1.):
         self.xmin=xmin
         self.xmax=xmax
         self.ymin=ymin
         self.ymax=ymax
         self.z0=z0
+        self.eff=eff
 
     def hit(self, ray):
         x,y=ray.pos_at_z(self.z0)
         inx=(self.xmin<x) & (x<self.xmax)
         iny=(self.ymin<y) & (y<self.ymax)
-        return inx & iny
+        geom_hit=inx & iny
+        if self.eff<1:
+            return geom_hit &(rng.random(geom_hit.shape)<self.eff)
+        return geom_hit
 
 class Cristal:
-    def __init__(self, xmin, xmax, ymin, ymax, zup, zdown):
+    def __init__(self, xmin, xmax, ymin, ymax, zup, zdown, eff=1.0):
         self.xmin=xmin
         self.xmax=xmax
         self.ymin=ymin
         self.ymax=ymax
         self.zup=zup
         self.zdown=zdown
+        self.eff=eff
 
     def intersect(self, ray):
         x1=(self.xmin-ray.x0)/ray.tx
@@ -42,7 +47,10 @@ class Cristal:
 
     def hit(self, ray):
         z_enter, z_exit=self.intersect(ray)
-        return z_enter>z_exit
+        geom_hit=z_enter>z_exit
+        if self.eff<1:
+            return geom_hit& (rng.random(geom_hit.shape)<self.eff)
+        return geom_hit
 
     def length(self, ray):
         z_enter, z_exit=self.intersect(ray)
@@ -106,51 +114,51 @@ raggi=Ray(x0, y0, costh, phi)
 ##ogni sezione da qui in avanti ha uno scopo: decommenta solo ciò che ti serve
 
 
-#questo parte trovo l'accettanza geometrica usando in doppia rivelatore inferiore e centrale e in singola i 6 cristalli
-#inoltre fa un istogramma delle lunghezze attraversate dai raggi in ogni cristallo
-t0=time.time()
-a=0
-hit1=detinf.hit(raggi)
-raggi_doppie=Ray(x0[hit1], y0[hit1], costh[hit1], phi[hit1])
-doppie=np.sum(hit1)
-l=[]
-for i in cri:
-    a+=1
-    hit2=i.hit(raggi_doppie)
-    triple=np.sum(hit2)
-    eff=(triple/doppie)
-    err=np.sqrt(eff*(1-eff)/doppie)
-    print(f"l'accettanza del cristallo {a} è {eff:.4f}pm{err:.4f}  ")
-    l.extend(i.length(raggi_doppie))
-    
-plt.hist(l, bins="auto", edgecolor="black")
-t1=time.time()
-plt.show()
-
-# #matrice di correlazione simulata, metto in coincidenza tripla
+# #questo parte trovo l'accettanza geometrica usando in doppia rivelatore inferiore e centrale e in singola i 6 cristalli
+# #inoltre fa un istogramma delle lunghezze attraversate dai raggi in ogni cristallo
 # t0=time.time()
 # a=0
 # hit1=detinf.hit(raggi)
-# hit2=detsup.hit(raggi)
-# triple=hit1&hit2
-# raggi_triple=Ray(x0[triple], y0[triple], costh[triple], phi[triple])
-# hit4=np.array([i.hit(raggi_triple) for i in cri])
-# ncri=len(cri)
-# matr=np.zeros((ncri,ncri))
-# err=np.zeros((ncri,ncri))
-# for i in range(ncri):
-#     quad=np.sum(hit4[i])
-#     for j in range(ncri):
-#         quint=np.sum(hit4[i]&hit4[j])
-#         eff=quint/quad
-#         matr[i,j]=eff
-#         err[i,j]=np.sqrt(eff*(1-eff)/quad)
-# matr_round=np.round(matr, 4)
-# err=np.round(err, 4)
-# print("la matrice di prob condizionata è:")
-# print(matr_round)
-# print(err)
+# raggi_doppie=Ray(x0[hit1], y0[hit1], costh[hit1], phi[hit1])
+# doppie=np.sum(hit1)
+# l=[]
+# for i in cri:
+#     a+=1
+#     hit2=i.hit(raggi_doppie)
+#     triple=np.sum(hit2)
+#     eff=(triple/doppie)
+#     err=np.sqrt(eff*(1-eff)/doppie)
+#     print(f"l'accettanza del cristallo {a} è {eff:.4f}pm{err:.4f}  ")
+#     l.extend(i.length(raggi_doppie))
+    
+# plt.hist(l, bins="auto", edgecolor="black")
 # t1=time.time()
+# plt.show()
+
+#matrice di correlazione simulata, metto in coincidenza tripla
+t0=time.time()
+a=0
+hit1=detinf.hit(raggi)
+hit2=detsup.hit(raggi)
+triple=hit1&hit2
+raggi_triple=Ray(x0[triple], y0[triple], costh[triple], phi[triple])
+hit4=np.array([i.hit(raggi_triple) for i in cri])
+ncri=len(cri)
+matr=np.zeros((ncri,ncri))
+err=np.zeros((ncri,ncri))
+for i in range(ncri):
+    quad=np.sum(hit4[i])
+    for j in range(ncri):
+        quint=np.sum(hit4[i]&hit4[j])
+        eff=quint/quad
+        matr[i,j]=eff
+        err[i,j]=np.sqrt(eff*(1-eff)/quad)
+matr_round=np.round(matr, 4)
+err=np.round(err, 4)
+print("la matrice di prob condizionata è:")
+print(matr_round)
+print(err)
+t1=time.time()
 
 
 
