@@ -1,11 +1,10 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.stats import norm
 
 #sezione da tenere sempre attiva
 colonne = [10, 11, 12, 13, 14, 15]
-dati = np.loadtxt("analyse/charge_spectra/muon_ucd.csv", delimiter=",", skiprows=1, usecols=colonne)
-pedestal=np.loadtxt("analyse/charge_spectra/piedistalllo.csv", delimiter=",", skiprows=1, usecols=colonne)
+dati = np.loadtxt("analyse/charge_spectra/electron_uc_c1_c3_d_bar.csv", delimiter=",", skiprows=1, usecols=colonne)
+pedestal=np.loadtxt("analyse/charge_spectra/piedistallo_dualtimer.csv", delimiter=",", skiprows=1, usecols=colonne)
 ped_mean=np.mean(pedestal[:,], axis=0)
 ped_median=np.median(pedestal[:,], axis=0)
 ped_dvst=np.std(pedestal[:,], axis=0, ddof=1)
@@ -33,32 +32,32 @@ err_round = np.round(err, 3)
 print("Matrice efficienze:\n", matr_round)
 print("Matrice errori:\n", err_round)
 
-#test statistici
-zpied=(pedestal-ped_mean)/ped_dvst
-zmuoni=(dati-ped_mean)/ped_dvst
-soglie =np.linspace(0, 10, 200)#quante sigma di distanza
-signific=np.zeros((len(soglie), dati.shape[1]))
-for i, z in enumerate(soglie):
-    Sig_i=np.sum(zmuoni>z, axis=0)
-    Back_i=np.sum(zpied>z, axis=0)
-    Backg=Back_i*norm
-    Sig=Sig_i-Backg
-    signific[i]=Sig/np.sqrt(Sig+Backg)
+# #test statistici
+# zpied=(pedestal-ped_mean)/ped_dvst
+# zmuoni=(dati-ped_mean)/ped_dvst
+# soglie =np.linspace(0, 10, 200)#quante sigma di distanza
+# signific=np.zeros((len(soglie), dati.shape[1]))
+# for i, z in enumerate(soglie):
+#     Sig_i=np.sum(zmuoni>z, axis=0)
+#     Back_i=np.sum(zpied>z, axis=0)
+#     Backg=Back_i*norm
+#     Sig=Sig_i-Backg
+#     signific[i]=Sig/np.sqrt(Sig+Backg)
 
-ind_max=np.argmax(signific, axis=0)
-z_best=soglie[ind_max]
-maxsig=signific[ind_max, np.arange(dati.shape[1])]
+# ind_max=np.argmax(signific, axis=0)
+# z_best=soglie[ind_max]
+# maxsig=signific[ind_max, np.arange(dati.shape[1])]
 
-# for col, z_opt, s_val in zip(colonne, z_best, maxsig):
-#     print(f"Canale {col}: soglia ottimale = {z_opt:.2f} sigma (S/sqrt(S+B) = {s_val:.2f})")
+# # for col, z_opt, s_val in zip(colonne, z_best, maxsig):
+# #     print(f"Canale {col}: soglia ottimale = {z_opt:.2f} sigma (S/sqrt(S+B) = {s_val:.2f})")
 
-mask=zmuoni>z_best
-charge=dati-ped_mean
-taglio=np.where(mask, charge, np.nan)
-##vedere i dati in istogramma
-bins = np.arange(-0.5, 1024.5, 1.0)
-for i in range(6):
-    plt.hist(taglio[:,i], bins=1024, edgecolor="black")
-    plt.ylim(0, 250)
-    plt.xlim(0, 1024)
-    plt.show()
+# mask=zmuoni>z_best
+# charge=dati-ped_mean
+# taglio=np.where(mask, charge, np.nan)
+# ##vedere i dati in istogramma
+# bins = np.arange(-0.5, 1024.5, 1.0)
+# for i in range(6):
+#     plt.hist(dati[:,i], bins=1024, edgecolor="black")
+#     plt.ylim(0, 250)
+#     plt.xlim(0, 1024)
+#     plt.show()

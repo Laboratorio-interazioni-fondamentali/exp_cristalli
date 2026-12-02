@@ -4,6 +4,7 @@
 
 #ignora file root
 *.root
+*.npz
 
 
 # Compiled Object files

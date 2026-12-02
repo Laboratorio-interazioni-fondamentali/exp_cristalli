@@ -74,31 +74,31 @@ class Ray:
         y=self.y0+z*self.ty
         return x,y
     
-# #sezione geometria detector da modificare a piacimento, caso1: genero da superiore
-# sizex=0.53
-# sizey=0.27
-# detcen=Detector(0, 0.51, -0.09, 0.31, -0.08)
-# cri1=Cristal(0.09, 0.47, 0.01, 0.115, -0.105, -0.21)
-# cri2=Cristal(0.09, 0.47, 0.115, 0.22, -0.105, -0.21)
-# cri3=Cristal(0.09, 0.47, 0.01, 0.115, -0.21, -0.315)
-# cri4=Cristal(0.09, 0.47, 0.115, 0.22, -0.21, -0.315)
-# cri5=Cristal(0.09, 0.47, 0.01, 0.115, -0.315, -0.42)
-# cri6=Cristal(0.09, 0.47, 0.115, 0.22, -0.315, -0.42)
-# cri=[cri1,cri2,cri3, cri4, cri5, cri6]
-# detinf=Detector(0, 0.51, -0.09, 0.31, -0.505)
-
-#sezione geometria detector da modificare a piacimento, caso1: genero da centrale
-sizex=0.51
-sizey=0.40
-detsup=Detector(0, 0.53, 0.09, 0.36, 0.08)
-cri1=Cristal(0.09, 0.47, 0.1, 0.205, -0.025, -0.13)
-cri2=Cristal(0.09, 0.47, 0.205, 0.31, -0.025, -0.13)
-cri3=Cristal(0.09, 0.47, 0.1, 0.205, -0.13, -0.235)
-cri4=Cristal(0.09, 0.47, 0.205, 0.31, -0.13, -0.235)
-cri5=Cristal(0.09, 0.47, 0.1, 0.205, -0.235, -0.34)
-cri6=Cristal(0.09, 0.47, 0.205, 0.31, -0.235, -0.34)
+#sezione geometria detector da modificare a piacimento, caso1: genero da superiore
+sizex=0.53
+sizey=0.27
+detcen=Detector(0, 0.51, -0.09, 0.31, -0.08)
+cri1=Cristal(0.09, 0.47, 0.01, 0.115, -0.105, -0.21)
+cri2=Cristal(0.09, 0.47, 0.115, 0.22, -0.105, -0.21)
+cri3=Cristal(0.09, 0.47, 0.01, 0.115, -0.21, -0.315)
+cri4=Cristal(0.09, 0.47, 0.115, 0.22, -0.21, -0.315)
+cri5=Cristal(0.09, 0.47, 0.01, 0.115, -0.315, -0.42)
+cri6=Cristal(0.09, 0.47, 0.115, 0.22, -0.315, -0.42)
 cri=[cri1,cri2,cri3, cri4, cri5, cri6]
-detinf=Detector(0, 0.51, 0., 0.40, -0.425)
+detinf=Detector(0, 0.51, -0.09, 0.31, -0.505)
+
+# #sezione geometria detector da modificare a piacimento, caso1: genero da centrale
+# sizex=0.51
+# sizey=0.40
+# detsup=Detector(0, 0.53, 0.09, 0.36, 0.08)
+# cri1=Cristal(0.09, 0.47, 0.1, 0.205, -0.025, -0.13)
+# cri2=Cristal(0.09, 0.47, 0.205, 0.31, -0.025, -0.13)
+# cri3=Cristal(0.09, 0.47, 0.1, 0.205, -0.13, -0.235)
+# cri4=Cristal(0.09, 0.47, 0.205, 0.31, -0.13, -0.235)
+# cri5=Cristal(0.09, 0.47, 0.1, 0.205, -0.235, -0.34)
+# cri6=Cristal(0.09, 0.47, 0.205, 0.31, -0.235, -0.34)
+# cri=[cri1,cri2,cri3, cri4, cri5, cri6]
+# detinf=Detector(0, 0.51, 0., 0.40, -0.425)
 
 #fisso grandezze significative
 n=10000000
@@ -111,38 +111,47 @@ costh=(rng.random(n))**(1/(1+expo))
 phi=2*np.pi*rng.random(n)
 raggi=Ray(x0, y0, costh, phi)
 
+#metto in coincidenza variabile: cambia concid e scrivi la coincidenza
+#con la nomenclatura hit_{rivelatore}
+t0=time.time()#inizio il conteggio
+#seleziono i trigger e i veti. i nomi degli array parlano....
+hit_inf=detinf.hit(raggi)
+hit_inf_neg=~hit_inf
+hit_cen=detcen.hit(raggi)
+hit_cr1=cri1.hit(raggi)
+hit_cri5=cri5.hit(raggi)
+#applico la coincidenza di tutti i trigger
+concid=hit_inf_neg&hit_cen&hit_cr1&hit_cri5
+#seleziono solo i raggi che attivano la mia coincidenza
+raggi_coincisi=Ray(x0[concid], y0[concid], costh[concid], phi[concid])
+
 ##ogni sezione da qui in avanti ha uno scopo: decommenta solo ciò che ti serve
 
 
-# #questo parte trovo l'accettanza geometrica usando in doppia rivelatore inferiore e centrale e in singola i 6 cristalli
-# #inoltre fa un istogramma delle lunghezze attraversate dai raggi in ogni cristallo
-# t0=time.time()
-# a=0
-# hit1=detinf.hit(raggi)
-# raggi_doppie=Ray(x0[hit1], y0[hit1], costh[hit1], phi[hit1])
-# doppie=np.sum(hit1)
-# l=[]
-# for i in cri:
-#     a+=1
-#     hit2=i.hit(raggi_doppie)
-#     triple=np.sum(hit2)
-#     eff=(triple/doppie)
-#     err=np.sqrt(eff*(1-eff)/doppie)
-#     print(f"l'accettanza del cristallo {a} è {eff:.4f}pm{err:.4f}  ")
-#     l.extend(i.length(raggi_doppie))
-    
-# plt.hist(l, bins="auto", edgecolor="black")
-# t1=time.time()
-# plt.show()
-
-#matrice di correlazione simulata, metto in coincidenza tripla
-t0=time.time()
+#In questa prima trovo l'accettanza geometrica del sistema e calcolo la lunghezza percorsa in ogni cristallo.
+#Controlla: se triggeri su un cristallo deve avere accettanza 1
+#chiamo doppie l'insieme di tutte le coincidenze
+doppie=np.sum(concid)
 a=0
-hit1=detinf.hit(raggi)
-hit2=detsup.hit(raggi)
-triple=hit1&hit2
-raggi_triple=Ray(x0[triple], y0[triple], costh[triple], phi[triple])
-hit4=np.array([i.hit(raggi_triple) for i in cri])
+
+for i in cri:
+    l=[]
+    a+=1
+    hit_tripla=i.hit(raggi_coincisi)
+    triple=np.sum(hit_tripla)
+    eff=(triple/doppie)
+    err=np.sqrt(eff*(1-eff)/doppie)
+    print(f"l'accettanza del cristallo {a} è {eff:.4f}pm{err:.4f}  ")
+    l.extend(i.length(raggi_coincisi))
+    plt.hist(l, bins=100, range=(0, 0.4), edgecolor="black")
+    plt.show()
+
+
+t1=time.time()
+
+
+#matrice di correlazione simulata
+hit4=np.array([i.hit(raggi_coincisi) for i in cri])
 ncri=len(cri)
 matr=np.zeros((ncri,ncri))
 err=np.zeros((ncri,ncri))
