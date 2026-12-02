@@ -121,7 +121,7 @@ hit_cen=detcen.hit(raggi)
 hit_cr1=cri1.hit(raggi)
 hit_cri5=cri5.hit(raggi)
 #applico la coincidenza di tutti i trigger
-concid=hit_inf_neg&hit_cen&hit_cr1&hit_cri5
+concid=hit_inf&hit_cen#&hit_cr1&hit_cri5
 #seleziono solo i raggi che attivano la mia coincidenza
 raggi_coincisi=Ray(x0[concid], y0[concid], costh[concid], phi[concid])
 
