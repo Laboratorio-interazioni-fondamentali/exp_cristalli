@@ -7,7 +7,7 @@
      To simulate 100 cosmic rays with a polar 
      distribution proportional to Cos(theta)^2.5
      root prompt:
-     root -l 'CosmicMC.cc++(100000, 2.5)'                         
+     root -l 'montecarlo_cristalli.cc++(100000, 2.5)'                         
                                                 
                                          ********/
 #include <math.h> 
@@ -189,7 +189,7 @@ montecarlo_crist(int n, double exponent) // funzione che prende n raggio cosmici
       ray.Throw(); // ge  nera raggio cosmico i-esimo
       // exponentCheck -> Fill( ray.CosTheta() ); // riempie istogramma con coseno dei raggi.
 
-    if ( down.CheckIntersect( ray )  ) { // aggiungere '&& up.CheckIntersect( ray )' se si vuole concidenza con up
+    if ( !down.CheckIntersect( ray ) && up.CheckIntersect( ray ) && c11.CheckIntersect( ray ) && c21.CheckIntersect( ray ) ) { // aggiungere '&& up.CheckIntersect( ray )' se si vuole concidenza con up
       pairs++;
 
       // Conteggi per l'efficienza geometrica che avevi già

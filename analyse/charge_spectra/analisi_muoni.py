@@ -101,7 +101,7 @@ spettri fittati, percorsi MC) e le tabelle CSV con tutti i risultati numerici.
 import argparse
 import warnings
 from pathlib import Path
-
+import os
 import numpy as np
 import pandas 
 from scipy.ndimage import gaussian_filter1d
@@ -145,7 +145,7 @@ SEMI_FINESTRA_NORM = 3.0       # finestra (+/-) attorno al max per normalizzare 
 
 
 # --- 2. parametri istogrammi e ricerca picco -------------
-K_SIGMA = 9.0                  # Soglia in sigma per distinguere un hit muone
+K_SIGMA = 20.0                   # Soglia in sigma per distinguere un hit muone
 LARGHEZZA_BIN = 4.0             # larghezza in adc dei bin
 Q_HIST_MAX = 900                # carica massima istogramma evita overflow 
 Q_HIST_MIN = -5                 # carica minima mostrata dopo sottrazione piedistallo (negativa)
@@ -735,7 +735,7 @@ if __name__ == "__main__":
 
 
     # fine roba interessante inizio salvataggio
-# Attiva un backend interattivo per mostrare i grafici a schermo
+    # Attiva un backend interattivo per mostrare i grafici a schermo
     if matplotlib.get_backend().lower() == "agg":
         for backend in ("QtAgg", "TkAgg", "GTK3Agg"):
             try:
@@ -787,6 +787,31 @@ if __name__ == "__main__":
         sub_dir = OUT_DIR / v
         sub_dir.mkdir(exist_ok=True)
         fit_v = {}
+
+        # Spettro completo, prima di applicare qualsiasi soglia
+        for c in CANALI_CRISTALLI:
+            d = hist_canali[c]
+
+            fig, ax = plt.subplots(figsize=(10, 6))
+
+            ax.bar(
+                d["centri"],
+                d["conteggi_muoni"],
+                width=LARGHEZZA_BIN
+            )
+
+            ax.set_title(f"Spettro completo - Canale {c}")
+            ax.set_xlabel("Carica ADC")
+            ax.set_ylabel("Conteggi")
+            ax.grid(alpha=0.3)
+
+            fig.savefig(
+                os.path.join(args.out, f"spettro_completo_ch{c}.png"),
+                dpi=300,
+                bbox_inches="tight"
+            )
+
+            plt.close(fig)
 
         for c in CANALI_CRISTALLI:
             d_var = varianti_canali[c]["varianti"][v]
