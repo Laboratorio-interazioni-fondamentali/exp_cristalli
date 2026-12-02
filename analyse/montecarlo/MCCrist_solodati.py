@@ -68,31 +68,31 @@ class Ray:
         y=self.y0+z*self.ty
         return x,y
     
-# #sezione geometria detector da modificare a piacimento, caso1: genero da superiore
-# sizex=0.53
-# sizey=0.27
-# detcen=Detector(0, 0.51, -0.09, 0.31, -0.08)
-# cri1=Cristal(0.09, 0.47, 0.01, 0.115, -0.105, -0.21)
-# cri2=Cristal(0.09, 0.47, 0.115, 0.22, -0.105, -0.21)
-# cri3=Cristal(0.09, 0.47, 0.01, 0.115, -0.21, -0.315)
-# cri4=Cristal(0.09, 0.47, 0.115, 0.22, -0.21, -0.315)
-# cri5=Cristal(0.09, 0.47, 0.01, 0.115, -0.315, -0.42)
-# cri6=Cristal(0.09, 0.47, 0.115, 0.22, -0.315, -0.42)
-# cri=[cri1,cri2,cri3, cri4, cri5, cri6]
-# detinf=Detector(0, 0.51, -0.09, 0.31, -0.505)
-
-#sezione geometria detector da modificare a piacimento, caso1: genero da centrale
-sizex=0.51
-sizey=0.40
-detsup=Detector(0, 0.53, 0.09, 0.36, 0.08)
-cri1=Cristal(0.09, 0.47, 0.1, 0.205, -0.025, -0.13)
-cri2=Cristal(0.09, 0.47, 0.205, 0.31, -0.025, -0.13)
-cri3=Cristal(0.09, 0.47, 0.1, 0.205, -0.13, -0.235)
-cri4=Cristal(0.09, 0.47, 0.205, 0.31, -0.13, -0.235)
-cri5=Cristal(0.09, 0.47, 0.1, 0.205, -0.235, -0.34)
-cri6=Cristal(0.09, 0.47, 0.205, 0.31, -0.235, -0.34)
+#sezione geometria detector da modificare a piacimento, caso1: genero da superiore
+sizex=0.53
+sizey=0.27
+detcen=Detector(0, 0.51, -0.09, 0.31, -0.08)
+cri1=Cristal(0.09, 0.47, 0.01, 0.115, -0.105, -0.21)
+cri2=Cristal(0.09, 0.47, 0.115, 0.22, -0.105, -0.21)
+cri3=Cristal(0.09, 0.47, 0.01, 0.115, -0.21, -0.315)
+cri4=Cristal(0.09, 0.47, 0.115, 0.22, -0.21, -0.315)
+cri5=Cristal(0.09, 0.47, 0.01, 0.115, -0.315, -0.42)
+cri6=Cristal(0.09, 0.47, 0.115, 0.22, -0.315, -0.42)
 cri=[cri1,cri2,cri3, cri4, cri5, cri6]
-detinf=Detector(0, 0.51, 0., 0.40, -0.425)
+detinf=Detector(0, 0.51, -0.09, 0.31, -0.505)
+
+# #sezione geometria detector da modificare a piacimento, caso1: genero da centrale
+# sizex=0.51
+# sizey=0.40
+# detsup=Detector(0, 0.53, 0.09, 0.36, 0.08)
+# cri1=Cristal(0.09, 0.47, 0.1, 0.205, -0.025, -0.13)
+# cri2=Cristal(0.09, 0.47, 0.205, 0.31, -0.025, -0.13)
+# cri3=Cristal(0.09, 0.47, 0.1, 0.205, -0.13, -0.235)
+# cri4=Cristal(0.09, 0.47, 0.205, 0.31, -0.13, -0.235)
+# cri5=Cristal(0.09, 0.47, 0.1, 0.205, -0.235, -0.34)
+# cri6=Cristal(0.09, 0.47, 0.205, 0.31, -0.235, -0.34)
+# cri=[cri1,cri2,cri3, cri4, cri5, cri6]
+# detinf=Detector(0, 0.51, 0., 0.40, -0.425)
 
 #fisso grandezze significative
 t0=time.time()#inizio il conteggio
@@ -108,7 +108,7 @@ raggi=Ray(x0, y0, costh, phi)
 
 #seleziono le hit. i nomi degli array parlano....
 hit_inf=detinf.hit(raggi)
-hit_sup=detsup.hit(raggi)
+hit_cen=detcen.hit(raggi)
 hit_cri=np.array([c.hit(raggi) for c in cri])
 ##calcolo coordinate
 p_in = np.full((len(cri), n, 3), np.nan, dtype=np.float64)
@@ -128,12 +128,12 @@ for i, c in enumerate(cri):
     p_out[i, h, 2]=zx
 
 #salvo solo eventi con almeno un hit
-keep = hit_sup | hit_inf | np.any(hit_cri, axis=0)
+keep = hit_cen | hit_inf | np.any(hit_cri, axis=0)
 
 np.savez_compressed(
-    "analyse/analisi_gn/dati_mc_gen_centro.npz",
+    "analyse/analisi_gn/dati_mc_gen_sopra.npz",
     n_generati=n,
-    hit_sup=hit_sup[keep],
+    hit_cen=hit_cen[keep],
     hit_cri=hit_cri[:, keep],
     hit_inf=hit_inf[keep],
     p_in=p_in[:, keep, :],
