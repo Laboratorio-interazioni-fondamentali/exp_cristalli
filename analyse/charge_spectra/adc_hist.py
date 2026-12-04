@@ -69,8 +69,14 @@ def adc_hist(filename):
             label="Dati ADC",
         )
 
-        ax.set_xlim(0, 1024)
-        ax.set_title(f"ADC Channel {ch + 1} ({col_name})")
+        # Scala semilog sull'asse Y (utile per vedere eventuali code)
+        ax.set_yscale("log")
+        ax.set_ylim(0.5, counts.max() * 2)  # evita il problema di log(0)
+
+        # Zoom automatico attorno al picco (es. +/- 40 canali)
+        peak_bin = bin_centers[np.argmax(counts)]
+        ax.set_xlim(max(0, peak_bin - 40), min(1024, peak_bin + 40))
+        ax.set_title(f"Piedistallo Canale {ch + 1} (Cristallo {ch - 5})")
         ax.set_xlabel("ADC counts")
         ax.set_ylabel("Events")
         ax.grid(True, linestyle="--", alpha=0.4)
