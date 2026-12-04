@@ -11,7 +11,7 @@ la sottrazione del piedistallo e considerando i cristalli scelti, e di
 visualizzare gli spettri degli eventi selezionati.
 
 Utilizzo:
-        python analisi_et3.py --muoni electron_uc_c1_c5_d_bar_p.csv  --ped piedistallo_dualtimer.csv  --bin 10 --k 20 --log
+        python electron_finder.py --muoni electron_uc_c1_c5_d_bar_p.csv  --ped piedistallo_dualtimer.csv  --bin 10 --k 20 --log
 
 Opzioni principali:
     --muoni   File CSV dei dati acquisiti con muoni.
@@ -33,10 +33,11 @@ import matplotlib.pyplot as plt
 from scipy.ndimage import gaussian_filter1d
 from scipy.signal import find_peaks
 
-CANALI_ADC = [f"ch_{i}" for i in range(7, 13)]
-NOMI_CRISTALLI = ["c1", "c2", "c3", "c4", "c5", "c6"]  # stessa numerazione del Monte Carlo
+CANALI_ADC = ["ch_1", "ch_7", "ch_8", "ch_9", "ch_10", "ch_11", "ch_12"]  # stessa numerazione del Monte Carlo
+NOMI_CRISTALLI = ["c0", "c1", "c2", "c3", "c4", "c5", "c6"]  # stessa numerazione del Monte Carlo
 CODICI_ADC_DIFETTOSI = [116, 117]  # codici ADC difettosi (spesso su piu' canali nello stesso evento)
 SEMI_LARGHEZZA_NORM = {            # semi-larghezza [ADC] della zona di normalizzazione alpha
+    "ch_1":  3,
     "ch_7":  3,
     "ch_8":  5,
     "ch_9":  3, 
@@ -47,6 +48,7 @@ SEMI_LARGHEZZA_NORM = {            # semi-larghezza [ADC] della zona di normaliz
 
 NUM_REPLICHE_BOOTSTRAP = 200       # repliche bootstrap per l'errore sul picco
 SEMI_LARGHEZZA_NUCLEO = {          # semi-larghezza [ADC] attorno alla moda per stimare centro e sigma del piedistallo
+    "ch_1":  3,
     "ch_7":  3,
     "ch_8":  3,
     "ch_9":  3, 
@@ -91,7 +93,7 @@ def main(a):
 
     # istogramma muoni e piedistallo
 
-    fig, assi = plt.subplots(2, 3, figsize=(15, 8))
+    fig, assi = plt.subplots(3, 3, figsize=(15, 12))
     for canale, nome, ax in zip(CANALI_ADC, NOMI_CRISTALLI, assi.flat):
 
         hist_muoni = np.histogram(dati_muoni[canale], bordi_bin)[0]
@@ -111,18 +113,18 @@ def main(a):
     # taglio e ...
 
     # immagine 2
-    fig1, assi1 = plt.subplots(2, 3, figsize=(15, 8))
-    fig2, assi2 = plt.subplots(2, 3, figsize=(15, 8))
+    fig1, assi1 = plt.subplots(3, 3, figsize=(15, 12))
+    fig2, assi2 = plt.subplots(3, 3, figsize=(15, 12))
 
     # griglia di scansione soglie
     soglie_scansione_fom = np.arange(1, 150, 0.5)  # possibili soglie FOM [ADC]; 
 
     # matrice coincidenze
-    matrice_eventi = np.zeros((len(dati_muoni), 6), dtype=bool)
+    matrice_eventi = np.zeros((len(dati_muoni), 7), dtype=bool)
 
 
-    media_piedistalli = np.zeros(6)
-    sigma_piedistalli = np.zeros(6)
+    media_piedistalli = np.zeros(7)
+    sigma_piedistalli = np.zeros(7)
 
     for indice, (canale, nome, ax1, ax2) in enumerate(zip(CANALI_ADC, NOMI_CRISTALLI, assi1.flat, assi2.flat)):
 
@@ -186,12 +188,13 @@ def main(a):
 
 
     coincidenze = (
-    matrice_eventi[:, 0] &
-    matrice_eventi[:, 1] &
-    matrice_eventi[:, 2] &
-    matrice_eventi[:, 3] &
-    matrice_eventi[:, 4] &
-    matrice_eventi[:, 5]
+    matrice_eventi[:, 0]
+    # matrice_eventi[:, 6] &
+    # matrice_eventi[:, 1] &
+    # matrice_eventi[:, 2] &
+    # matrice_eventi[:, 3] &
+    # matrice_eventi[:, 4] &
+    # matrice_eventi[:, 5]
     )
     eventi_selezionati = np.where(coincidenze)[0]
 
@@ -200,21 +203,29 @@ def main(a):
     cariche_shiftate = dati_muoni[CANALI_ADC].to_numpy(dtype=float) - media_piedistalli
 
     # Carica totale corretta
-    carica_totale = np.sum(cariche_shiftate[:, [0,1,2,3,4,5]], axis=1)
+    carica_totale = np.sum(cariche_shiftate[:, [1,2,3,4,5,6]], axis=1)
+
 
     # Selezione: tutti e 6 i cristalli accesi e carica totale > 500
     mask_eventi_selezionati_carica = (
         coincidenze &
-        (carica_totale > 1000 )
+        # (carica_totale > 1000 ) & 
+        (cariche_shiftate[:, 0] > 100)
     )
     eventi_selezionati_carica = np.where(mask_eventi_selezionati_carica)[0]
     print("Numero di eventi totali:", len(dati_muoni))
     print("Numero di eventi in coincidenza:", len(eventi_selezionati))
     print("Numero di eventi in coincidenza e carica :", len(eventi_selezionati_carica))
+    print("eventi su c1 quando c0 > 1000 adc :", len(cariche_shiftate["ch_1"]))
+    print("eventi su c2 quando c0 > 1000 adc :", len(cariche_shiftate["ch_2"]))
+    print("eventi su c3 quando c0 > 1000 adc :", len(cariche_shiftate["ch_3"]))
+    print("eventi su c4 quando c0 > 1000 adc :", len(cariche_shiftate["ch_4"]))
+    print("eventi su c5 quando c0 > 1000 adc :", len(cariche_shiftate["ch_5"]))
+    print("eventi su c6 quando c0 > 1000 adc :", len(cariche_shiftate["ch_6"]))
 
     dati_muoni_coincidenze = dati_muoni.iloc[mask_eventi_selezionati_carica].copy()
 
-    fig3, assi3 = plt.subplots(2, 3, figsize=(15, 8))
+    fig3, assi3 = plt.subplots(3, 3, figsize=(15, 12))
 
     for canale, nome, ax3 in zip(CANALI_ADC, NOMI_CRISTALLI, assi3.flat):
 
