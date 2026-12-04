@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-d = np.load("analyse/analisi_gn/dati_mc_sopra.npz")
+d = np.load("analyse/analisi_gn/dati_mc_gen_sopra.npz")
 hit_inf = d["hit_inf"]
 hit_cen=d["hit_cen"]#"hit_sup"
 hit_cri = d["hit_cri"]  # indici 0..5 per cri1..cri6

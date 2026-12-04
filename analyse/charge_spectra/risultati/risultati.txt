@@ -1,0 +1,26 @@
+File muoni: muon_ucd.csv (27279 eventi)   File piedistallo: piedistalllo.csv (981 eventi)
+k = 10.0, bin = 4 ADC, smoothing = 6 ADC, mediana mobile = 51 eventi
+Cariche in ADC rispetto al centro del piedistallo; B, S = numero di eventi.
+
+canale                                ch_7     ch_8     ch_9    ch_10   ch_11    ch_12
+cristallo                               c1       c2       c3       c4      c5       c6
+centro ped (run muoni)                7.10     8.53     7.07     7.53    6.08     6.13
+sigma ped (run muoni)                 0.46     0.59     0.41     0.62    0.43     0.52
+centro ped (run ped, moda)               7        9       10       11       6        7
+sigma ped (run ped, deriva tolta)     0.23     0.21     0.86     1.04    0.66     0.75
+alpha                                15.34    12.56    17.20    15.22   17.92    17.51
+soglia k*sigma                        4.63     5.91     4.06     6.24    4.31     5.19
+B sopra k*sigma                      76.72    62.80   464.50   213.08  143.36    17.51
+S sopra k*sigma                   12045.28 14558.20 10722.50 12353.92 9601.64  9765.49
+soglia FOM                            1.00     1.00     6.00     4.00    2.00     2.50
+FOM max                             111.71   122.69   102.86   110.38   97.64   101.03
+B sopra FOM                         153.43   125.59   172.04   365.28  304.65   157.58
+S sopra FOM                       12630.57 15178.41 10748.96 12539.72 9828.35 10362.42
+picco taglio k*sigma                 56.01   100.12   129.00    65.78  109.76    28.91
+  err                                 1.30     2.49     8.27     1.19    2.17     0.51
+picco taglio FOM                     56.01   100.12   129.00    65.78  109.76    28.90
+  err                                 1.06     2.53     7.99     1.23    2.90     0.54
+picco sottratto                      56.01   100.12   129.00    65.78  110.74    28.94
+  err                                 1.12     2.69     8.49     1.26    2.96     0.49
+mediana sopra FOM                    54.90    94.47   125.93    64.47  100.92    30.87
+  err                                 1.09     1.17     1.46     0.90    1.60     0.82

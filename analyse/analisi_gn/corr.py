@@ -3,8 +3,8 @@ import matplotlib.pyplot as plt
 
 #sezione da tenere sempre attiva
 colonne = [10, 11, 12, 13, 14, 15]
-dati = np.loadtxt("analyse/charge_spectra/electron_uc_c1_c3_d_bar.csv", delimiter=",", skiprows=1, usecols=colonne)
-pedestal=np.loadtxt("analyse/charge_spectra/piedistallo_dualtimer.csv", delimiter=",", skiprows=1, usecols=colonne)
+dati = np.loadtxt("analyse/charge_spectra/electron_uc_c1_c5_d_bar_p.csv", delimiter=",", skiprows=1, usecols=colonne)
+pedestal=np.loadtxt("analyse/charge_spectra/muon_ucd.csv", delimiter=",", skiprows=1, usecols=colonne)
 ped_mean=np.mean(pedestal[:,], axis=0)
 ped_median=np.median(pedestal[:,], axis=0)
 ped_dvst=np.std(pedestal[:,], axis=0, ddof=1)
@@ -56,8 +56,11 @@ print("Matrice errori:\n", err_round)
 # taglio=np.where(mask, charge, np.nan)
 # ##vedere i dati in istogramma
 # bins = np.arange(-0.5, 1024.5, 1.0)
-# for i in range(6):
-#     plt.hist(dati[:,i], bins=1024, edgecolor="black")
-#     plt.ylim(0, 250)
-#     plt.xlim(0, 1024)
-#     plt.show()
+for i in range(6):
+    fig, (ax1, ax2)=plt.subplots(2,1, sharex=True)
+    ax1.hist(dati[:,i], bins=40, edgecolor="black")
+    ax2.hist(pedestal[:,i], bins=40, edgecolor="black")
+    ax1.set_yscale('log')
+    # plt.ylim(0, 250)
+    # plt.xlim(0, 1024)
+    plt.show()
