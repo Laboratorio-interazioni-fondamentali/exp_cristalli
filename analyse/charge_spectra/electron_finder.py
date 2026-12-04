@@ -216,12 +216,10 @@ def main(a):
     print("Numero di eventi totali:", len(dati_muoni))
     print("Numero di eventi in coincidenza:", len(eventi_selezionati))
     print("Numero di eventi in coincidenza e carica :", len(eventi_selezionati_carica))
-    print("eventi su c1 quando c0 > 1000 adc :", len(cariche_shiftate["ch_1"]))
-    print("eventi su c2 quando c0 > 1000 adc :", len(cariche_shiftate["ch_2"]))
-    print("eventi su c3 quando c0 > 1000 adc :", len(cariche_shiftate["ch_3"]))
-    print("eventi su c4 quando c0 > 1000 adc :", len(cariche_shiftate["ch_4"]))
-    print("eventi su c5 quando c0 > 1000 adc :", len(cariche_shiftate["ch_5"]))
-    print("eventi su c6 quando c0 > 1000 adc :", len(cariche_shiftate["ch_6"]))
+
+    for i in range(1, 7):
+        print(f"Eventi su c{i} quando c0 > 100 ADC:",
+            np.sum((cariche_shiftate[:, 0] > 100) & matrice_eventi[:, i]))
 
     dati_muoni_coincidenze = dati_muoni.iloc[mask_eventi_selezionati_carica].copy()
 
@@ -244,7 +242,14 @@ def main(a):
 
     plt.tight_layout()
 
+    matrice_prob = np.zeros((7, 7))
 
+    for i in range(7):
+        for j in range(7):
+            if matrice_eventi[:, i].sum() > 0:
+                matrice_prob[i, j] = np.mean(matrice_eventi[matrice_eventi[:, i], j])
+
+    print(np.round(matrice_prob, 3))
 
     
     plt.show()
