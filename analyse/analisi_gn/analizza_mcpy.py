@@ -1,15 +1,16 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-d = np.load("analyse/analisi_gn/dati_mc_gen_sopra.npz")
-hit_inf = d["hit_inf"]
-hit_cen=d["hit_cen"]#"hit_sup"
-hit_cri = d["hit_cri"]  # indici 0..5 per cri1..cri6
-p_in = d["p_in"]        # shape: (6, n_cen, 3) -> [cristallo, evento, (x,y,z)]
-p_out = d["p_out"]      # shape: (6, n_cen, 3)
+#estrai dati mc
+mc=np.load("analyse/analisi_gn/dati_mc_gen_sopra.npz")
+hit_inf=mc["hit_inf"]
+hit_cen=mc["hit_cen"]#"hit_sup"
+hit_cri=mc["hit_cri"]  # indici 0..5 per cri1..cri6
+p_in=mc["p_in"]        # shape: (6, n_cen, 3) -> [cristallo, evento, (x,y,z)]
+p_out=mc["p_out"]      # shape: (6, n_cen, 3)
 
-# Definisci la coincidenza (tutti gli eventi nel file hanno già colpito detcen!)
-concid = (~hit_inf) &hit_cen& hit_cri[0] & hit_cri[4]
+# Definisci la coincidenza (tutti gli eventi nel file hanno già colpito detsup!)
+concid = (~hit_inf) &hit_cen& hit_cri[0] & hit_cri[2]
 doppie = np.sum(concid)
 
 # 1. Accettanze e lunghezze
