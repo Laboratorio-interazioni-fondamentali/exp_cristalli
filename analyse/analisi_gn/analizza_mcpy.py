@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
+rng = np.random.default_rng(seed=1)
 #estrai dati mc
 mc=np.load("analyse/analisi_gn/dati_mc_gen_sopra.npz")
 hit_inf=mc["hit_inf"]
@@ -10,10 +11,15 @@ p_in=mc["p_in"]        # shape: (6, n_cen, 3) -> [cristallo, evento, (x,y,z)]
 p_out=mc["p_out"]      # shape: (6, n_cen, 3)
 
 # Definisci la coincidenza (tutti gli eventi nel file hanno già colpito detsup!)
-concid = (~hit_inf) &hit_cen& hit_cri[0] & hit_cri[2]
+# ~ importante per negare array
+concid = (hit_inf) &hit_cen
 doppie = np.sum(concid)
 
-# 1. Accettanze e lunghezze
+# 1. Accettanze e lunghezze, generazioni di fotoni
+Y=40000 #fotoni al metro per frank tamm
+lambda_att=0.5 #da definire tramite fit o considerazioni 
+eps_geo=0.5
+QE=0.2
 for idx in range(6):
     hit_tripla = concid & hit_cri[idx]
     triple = np.sum(hit_tripla)
@@ -21,11 +27,16 @@ for idx in range(6):
     eff = triple / doppie
     err = np.sqrt(eff * (1 - eff) / doppie)
     print(f"Accettanza cristallo {idx+1}: {eff:.4f} ± {err:.4f}")
-    
+    p_in_triple=p_in[idx, hit_tripla]
+    p_out_triple=p_out[idx, hit_tripla]
     # Lunghezza calcolata direttamente dalle coordinate (x,y,z) salvate
-    lunghezze = np.linalg.norm(p_in[idx, hit_tripla] - p_out[idx, hit_tripla], axis=1)
-    
-    plt.hist(lunghezze, bins="auto", edgecolor="black")
+    lunghezze = np.linalg.norm(p_in_triple - p_out_triple, axis=1)
+    p_mid=0.5*(p_in_triple+p_out_triple)
+    x_mid=p_mid[:,0]
+    d = np.abs(x_mid - 0.47)
+    Y_surv = Y*lunghezze*np.exp(-d / lambda_att) * eps_geo * QE
+    Y_pois= rng.poisson(Y_surv)
+    plt.hist(Y_pois, bins="auto", edgecolor="black")
     plt.title(f"Lunghezza in Cristallo {idx+1}")
     plt.show()
 

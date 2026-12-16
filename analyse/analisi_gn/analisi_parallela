@@ -1,0 +1,167 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.optimize import curve_fit
+
+# ============================================================
+# 1. CARICAMENTO
+# ============================================================
+# Colonne 10-15 = cristalli 1-6
+COLONNE = [10, 11, 12, 13, 14, 15]
+
+dati = np.loadtxt("analyse/charge_spectra/muon_ucd.csv", delimiter=",", skiprows=1, usecols=COLONNE)
+pedestal = np.loadtxt("analyse/charge_spectra/piedistalllo.csv", delimiter=",", skiprows=3, usecols=COLONNE)
+
+N = len(dati)
+print(f"Eventi dati: {N}, eventi piedistallo: {len(pedestal)}")
+
+# ============================================================
+# 2. PIEDISTALLO
+# ============================================================
+# Usiamo la mediana, non la media: il piedistallo è una delta
+# con ogni tanto +-1 conteggio, la mediana è il valore vero.
+# La media per il cristallo 5 era 16.74, in mezzo a due valori.
+
+def pedestal_stats(ped):
+    med = np.median(ped, axis=0)          # (6,) valore da sottrarre
+    mean = np.mean(ped, axis=0)
+    std = np.std(ped, axis=0)
+    # Frazione sul valore più frequente, per vedere quanto è pulito
+    for i in range(6):
+        vals, counts = np.unique(ped[:, i], return_counts=True)
+        frac = np.max(counts) / len(ped)#vediamo quale è la frazione della moda rispetto ai conteggi totali del piedistallo
+        print(f"Cri {i+1}: mediana={med[i]:.0f} media={mean[i]:.2f} "
+              f"std={std[i]:.2f} frac_moda={frac:.3f}")
+    return med, mean, std
+
+ped_med, ped_mean, ped_std = pedestal_stats(pedestal)
+
+# Plot piedistallo per controllo visivo
+fig, axes = plt.subplots(2, 3, figsize=(12, 6))
+axes = axes.flatten()
+for i in range(6):
+    axes[i].hist(pedestal[:, i], bins=np.arange(10, 25)-0.5, edgecolor='black')
+    axes[i].axvline(ped_med[i], color='red', label=f"mediana {ped_med[i]:.0f}")
+    axes[i].set_title(f"Cristallo {i+1}")
+    axes[i].set_xlabel("ADC grezzo")
+    axes[i].legend()
+plt.tight_layout()
+plt.show()
+
+# ============================================================
+# 3. SOTTRAZIONE PIEDISTALLO
+# ============================================================
+# Qcorr = Qgrezzo - ped_mediana
+# Non c'è nessuna soglia hardware qui: integriamo segnali analogici
+# dentro un gate dato dagli scintillatori. Il discriminatore
+# non taglia questo spettro.
+
+Qcorr = dati - ped_med[None, :]
+Qped_corr = pedestal - ped_med[None, :]
+
+# Definizione di hit per l'analisi: 5 ADC sopra il piedistallo.
+# Non è 5 sigma, perché sigma ~ 0.1 ADC è solo quantizzazione.
+# 5 ADC è ancora molto sotto il picco MIP (20-90 ADC),
+# ma sei sicuro di non prendere falsi hit da quantizzazione.
+SOGLIA_HIT = 5.0
+hit = Qcorr > SOGLIA_HIT
+
+print("\nHit rate con Qcorr > 5 ADC:")
+for i in range(6):
+    print(f"Cri {i+1}: {np.mean(hit[:, i]):.3f}")
+print("Falsi hit nel piedistallo:",
+      np.round(np.mean(Qped_corr > SOGLIA_HIT, axis=0), 5))
+
+# ============================================================
+# 4. FIT MIP PER EQUALIZZAZIONE
+# ============================================================
+# Modello: gaussiana (picco MIP) + coda esponenziale per x > mu
+# La gaussiana da sola non basta, c'è la coda da tracce inclinate
+# e da primi sciami. La coda la mettiamo, ma il parametro
+# che ci interessa è solo mu = Q_MIP.
+
+def modello_gauss_exp(x, A, mu, sig, B, tau):
+    g = A * np.exp(-0.5 * ((x - mu) / sig) ** 2)
+    e = np.where(x > mu, B * np.exp(-(x - mu) / tau), 0.0)
+    return g + e
+
+def fit_mip(q, nbins=120, xmax=400):
+    # Solo eventi con hit, altrimenti il picco a 0 ti rovina il fit
+    counts, edges = np.histogram(q, bins=nbins, range=(0, xmax))
+    centers = 0.5 * (edges[1:] + edges[:-1])
+    i0 = np.argmax(counts)
+    mu0 = centers[i0]
+    p0 = [counts[i0], mu0, 20, counts[i0] * 0.3, 80]
+    bounds = ([0, 10, 5, 0, 10],
+              [np.max(counts) * 2, 250, 80, np.max(counts) * 2, 300])
+    popt, pcov = curve_fit(modello_gauss_exp, centers, counts,
+                           p0=p0, bounds=bounds, maxfev=10000)
+    perr = np.sqrt(np.diag(pcov))
+    return popt, perr, centers, counts
+
+Q_MIP = np.zeros(6)
+Q_MIP_err = np.zeros(6)
+
+fig, axes = plt.subplots(2, 3, figsize=(12, 7))
+axes = axes.flatten()
+for i in range(6):
+    q = Qcorr[hit[:, i], i]
+    popt, perr, centers, counts = fit_mip(q)
+    Q_MIP[i] = popt[1]
+    Q_MIP_err[i] = perr[1]
+    print(f"Cri {i+1}: Q_MIP = {popt[1]:.1f} +- {perr[1]:.1f} "
+          f"sigma={popt[2]:.1f} tau={popt[4]:.1f}")
+    xs = np.linspace(0, 400, 400)
+    axes[i].hist(q, bins=120, range=(0, 400), alpha=0.6)
+    axes[i].plot(xs, modello_gauss_exp(xs, *popt), 'r-', lw=1.5)
+    axes[i].axvline(Q_MIP[i], color='red', linestyle='--')
+    axes[i].set_title(f"Cri {i+1} MIP {Q_MIP[i]:.1f} +- {Q_MIP_err[i]:.1f}")
+    axes[i].set_xlabel("Qcorr [ADC]")
+plt.tight_layout()
+plt.savefig("qcorr_fit.png", dpi=150)
+plt.show()
+
+# ============================================================
+# 5. CARICA EQUALIZZATA
+# ============================================================
+# Ora 1 = 1 MIP per tutti i cristalli.
+# Qcal = Qcorr / Q_MIP
+# Dove non c'è hit, mettiamo 0, così le somme non prendono
+# rumore di piedistallo.
+
+Qcal = Qcorr / Q_MIP[None, :]
+Qcal_hit = np.where(hit, Qcal, 0.0)
+
+# Osservabili base
+Qtot = np.sum(Qcal_hit, axis=1)          # carica totale in MIP
+mult = np.sum(hit, axis=1)               # molteplicità
+Qmax = np.max(Qcal_hit, axis=1)
+imax = np.argmax(Qcal_hit, axis=1)
+
+# Strati: 1-2 alto, 3-4 medio, 5-6 basso (dalla geometria MC)
+Qlay = np.zeros((N, 3))
+Qlay[:, 0] = np.sum(Qcal_hit[:, 0:2], axis=1)
+Qlay[:, 1] = np.sum(Qcal_hit[:, 2:4], axis=1)
+Qlay[:, 2] = np.sum(Qcal_hit[:, 4:6], axis=1)
+
+print(f"\nQtot mediana: {np.median(Qtot):.2f} "
+      f"90%: {np.percentile(Qtot, 90):.2f} "
+      f"99%: {np.percentile(Qtot, 99):.2f}")
+print(f"Mult media: {np.mean(mult):.2f}")
+print(f"Frazione Qtot>10: {np.mean(Qtot>10):.3f}")
+
+# Plot Qtot
+plt.figure(figsize=(8, 5))
+plt.hist(Qtot, bins=120, range=(0, 30), edgecolor='black')
+plt.axvline(3, color='red', linestyle='--', label='3 MIP muone')
+plt.xlabel("Qtot [MIP]")
+plt.ylabel("conteggi")
+plt.legend()
+plt.savefig("qtot.png", dpi=150)
+plt.show()
+
+# Salva per i prossimi step, così non rifai il fit ogni volta
+np.savez("dati_equalizzati.npz",
+         Qcorr=Qcorr, Qcal=Qcal_hit, Qtot=Qtot, mult=mult,
+         Qlay=Qlay, Qmax=Qmax, imax=imax, hit=hit,
+         Q_MIP=Q_MIP, Q_MIP_err=Q_MIP_err, ped_med=ped_med)
+print("Salvato dati_equalizzati.npz")
