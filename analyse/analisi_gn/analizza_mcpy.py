@@ -12,14 +12,12 @@ p_out=mc["p_out"]      # shape: (6, n_cen, 3)
 
 # Definisci la coincidenza (tutti gli eventi nel file hanno già colpito detsup!)
 # ~ importante per negare array
-concid = (hit_inf) &hit_cen
+concid = (~hit_inf) &hit_cen & hit_cri[0] & hit_cri[4]
 doppie = np.sum(concid)
 
 # 1. Accettanze e lunghezze, generazioni di fotoni
-Y=40000 #fotoni al metro per frank tamm
-lambda_att=0.5 #da definire tramite fit o considerazioni 
-eps_geo=0.5
-QE=0.2
+Y=1 #fotoni al metro per frank tamm
+lambda_att=3 #da definire tramite fit o considerazioni 
 for idx in range(6):
     hit_tripla = concid & hit_cri[idx]
     triple = np.sum(hit_tripla)
@@ -34,9 +32,8 @@ for idx in range(6):
     p_mid=0.5*(p_in_triple+p_out_triple)
     x_mid=p_mid[:,0]
     d = np.abs(x_mid - 0.47)
-    Y_surv = Y*lunghezze*np.exp(-d / lambda_att) * eps_geo * QE
-    Y_pois= rng.poisson(Y_surv)
-    plt.hist(Y_pois, bins="auto", edgecolor="black")
+    Y_surv = Y*lunghezze*np.exp(-d / lambda_att)
+    plt.hist(Y_surv, bins="auto", edgecolor="black")
     plt.title(f"Lunghezza in Cristallo {idx+1}")
     plt.show()
 

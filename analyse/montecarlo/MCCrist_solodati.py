@@ -96,7 +96,7 @@ detinf=Detector(0, 0.51, -0.09, 0.31, -0.505)
 
 #fisso grandezze significative
 t0=time.time()#inizio il conteggio
-n=10000000
+n=100000000
 expo=2.5
 
 #genero casualmente raggi

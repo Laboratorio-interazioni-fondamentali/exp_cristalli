@@ -1,73 +1,90 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.optimize import curve_fit
+from scipy.stats import exponnorm
 
-# ============================================================
-# 1. CARICAMENTO
-# ============================================================
 # Colonne 10-15 = cristalli 1-6
 COLONNE = [10, 11, 12, 13, 14, 15]
 
 dati = np.loadtxt("analyse/charge_spectra/muon_ucd.csv", delimiter=",", skiprows=1, usecols=COLONNE)
 pedestal = np.loadtxt("analyse/charge_spectra/pied_1.csv", delimiter=",", skiprows=0, usecols=COLONNE)
 
-N = len(dati)
-M=len(pedestal)
-norm=N/M
-print(f"Eventi dati: {N}, eventi piedistallo: {len(pedestal)}")
+# 1) Piedistallo: media e sigma per canale
+ped_media = pedestal.mean(axis=0)
+ped_sigma = np.sqrt(pedestal.var(axis=0))
 
-# ============================================================
-# 2. PIEDISTALLO
-# ============================================================
-# Usiamo la mediana, non la media: il piedistallo è una delta
-# con ogni tanto +-1 conteggio, la mediana è il valore vero.
-# La media per il cristallo 5 era 16.74, in mezzo a due valori.
+# 2) Sottrazione e taglio a 5 sigma (sotto soglia = 0)
+netti = dati - ped_media
+sopra = netti > 5 * ped_sigma
+netti = np.where(sopra, netti, 0)
 
-def pedestal_stats(ped):
-    med = np.median(ped, axis=0)          # (6,) valore da sottrarre
-    mean = np.mean(ped, axis=0)
-    std = np.std(ped, axis=0)
-    # Frazione sul valore più frequente, per vedere quanto è pulito
-    for i in range(6):
-        vals, counts = np.unique(ped[:, i], return_counts=True)
-        frac = np.max(counts) / len(ped)#vediamo quale è la frazione della moda rispetto ai conteggi totali del piedistallo
-        print(f"Cri {i+1}: mediana={med[i]:.0f} media={mean[i]:.2f} "
-              f"std={std[i]:.2f} frac_moda={frac:.3f}")
-    return med, mean, std
+# 3) Istogramma e fit exponnorm per ogni canale
+# Finestra di fit in ADC netti, un valore per canale: da regolare guardando i grafici
+FIT_MIN = [50, 50, 50, 50, 50, 50]
+FIT_MAX = [900, 900, 900, 900, 900, 900]
 
-ped_med, ped_mean, ped_std = pedestal_stats(pedestal)
+def modello(x, A, K, loc, scale):
+    return A * exponnorm.pdf(x, K, loc, scale)
 
-def gaussian(x, a, mu, sigma):
-    return a * np.exp(-((x - mu) ** 2) / (2 * sigma ** 2))
+medie = np.zeros(6)
+fig, assi = plt.subplots(2, 3, figsize=(15, 8))
 
-def double_gaussian(x, y0, a1, mu1, sigma1, a2, mu2, sigma2):
-    return y0 + gaussian(x, a1, mu1, sigma1) + gaussian(x, a2, mu2, sigma2)
-import numpy as np
+for i, ax in enumerate(assi.flat):
+    # 1024 bin larghi 1 conteggio, spostati del piedistallo
+    bordi = np.arange(0.5, 1025) - ped_media[i]
+    conteggi, _ = np.histogram(netti[sopra[:, i], i], bins=bordi)
+    centri = (bordi[:-1] + bordi[1:]) / 2
 
-n_bins = 100
-y = np.zeros((6, n_bins), dtype=float)
-bin_edges = np.zeros((6, n_bins + 1))
+    # bin usati nel fit: dentro la finestra e non vuoti (errore sqrt(N) > 0)
+    sel = (centri > FIT_MIN[i]) & (centri < FIT_MAX[i]) & (conteggi > 0)
+    x, y = centri[sel], conteggi[sel]
+    errori = np.sqrt(y)
 
-for i in range(6):
-    # Calcola i bordi su misura per il range del singolo canale i
-    bin_edges[i] = np.linspace(dati[:, i].min(), dati[:, i].max(), n_bins + 1)
-    # Popola i conteggi (senza density=True)
-    y[i], _ = np.histogram(dati[:, i], bins=bin_edges[i], density=True)
+    # valori iniziali: area, K, posizione del massimo, larghezza
+    media_x = np.average(x, weights=y)
+    rms = np.sqrt(np.average((x - media_x)**2, weights=y))
+    p0 = [y.sum(), 1, x[np.argmax(y)], rms / 2]
 
-# Calcolo vettoriale per tutti e 6 i canali contemporaneamente
-bin_centers = 0.5 * (bin_edges[:, :-1] + bin_edges[:, 1:])
-bin_width = bin_edges[:, 1] - bin_edges[:, 0]
+    par, cov = curve_fit(modello, x, y, p0=p0, sigma=errori, absolute_sigma=True,
+                         bounds=([0, 0.01, 0, 0.1], np.inf))
+    A, K, loc, scale = par
 
+    medie[i] = loc + K * scale
+    grad = np.array([0, scale, 1, K])          # derivate della media
+    err_media = np.sqrt(grad @ cov @ grad)
+    chi2 = np.sum(((y - modello(x, *par)) / errori)**2)
 
+    ax.errorbar(centri[conteggi > 0], conteggi[conteggi > 0],
+                yerr=np.sqrt(conteggi[conteggi > 0]), fmt=".", markersize=2, elinewidth=0.5)
+    t = np.linspace(FIT_MIN[i], FIT_MAX[i], 1000)
+    ax.plot(t, modello(t, *par), zorder=3)
+    ax.axvline(FIT_MIN[i], color="gray", linestyle=":")
+    ax.axvline(medie[i], color="k", linestyle="--")
+    ax.set_ylim(0, 1.5 * y.max())              # scala sul picco, non sul rumore
+    ax.set_title(f"Cristallo {i+1}: media = {medie[i]:.1f} ± {err_media:.1f}, "
+                 f"chi2/ndf = {chi2 / (len(x) - 4):.2f}")
+    ax.set_xlabel("ADC - piedistallo")
+    ax.set_ylabel("Eventi")
 
-# Plot piedistallo per controllo visivo
-fig, axes = plt.subplots(2, 3, figsize=(12, 6))
-axes = axes.flatten()
-for i in range(6):
-    axes[i].bar(bin_centers[i], y[i],width=bin_width[i])
-    axes[i].axvline(ped_med[i], color='red', label=f"mediana {ped_med[i]:.0f}")
-    axes[i].set_title(f"Cristallo {i+1}")
-    axes[i].set_xlabel("ADC grezzo")
-    axes[i].legend()
-plt.tight_layout()
+fig.tight_layout()
+
+# 4) Equalizzazione: dati in unità di media
+equalizzati = netti / medie
+somma = equalizzati.sum(axis=1)
+
+# 5) Selezioni sulla somma dei 6 canali
+selezioni = {
+    "somma > 10": somma > 10,
+    "2.5 < somma < 3.5": (somma > 2.5) & (somma < 3.5),
+}
+
+fig, assi = plt.subplots(1, len(selezioni), figsize=(12, 4))
+
+for ax, (nome, maschera) in zip(assi, selezioni.items()):
+    ax.hist(somma[maschera], bins=100, histtype="step")
+    ax.set_title(f"{nome}  ({maschera.sum()} eventi)")
+    ax.set_xlabel("Somma [unità di media]")
+    ax.set_ylabel("Eventi")
+
+fig.tight_layout()
 plt.show()

@@ -6,7 +6,7 @@ from scipy.optimize import curve_fit
 # Caricamento dati
 # ---------------------------------------------------------------
 colonne = [10, 11, 12, 13, 14, 15]
-dati = np.loadtxt("analyse/charge_spectra/electron_uc_c1_c5_d_bar_p.csv", delimiter=",", skiprows=1, usecols=colonne)
+dati = np.loadtxt("analyse/charge_spectra/sciami_damped.csv", delimiter=",", skiprows=1, usecols=colonne)
 pedestal = np.loadtxt("analyse/charge_spectra/piedistalllo.csv", delimiter=",", skiprows=1, usecols=colonne)
 
 ped_mean = np.mean(pedestal, axis=0)
