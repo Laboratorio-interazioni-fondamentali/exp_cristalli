@@ -33,28 +33,33 @@ import matplotlib.pyplot as plt
 from scipy.ndimage import gaussian_filter1d
 from scipy.signal import find_peaks
 
-CANALI_ADC = ["ch_1", "ch_7", "ch_8", "ch_9", "ch_10", "ch_11", "ch_12"]  # stessa numerazione del Monte Carlo
-NOMI_CRISTALLI = ["c0", "c1", "c2", "c3", "c4", "c5", "c6"]  # stessa numerazione del Monte Carlo
-CODICI_ADC_DIFETTOSI = [116, 117]  # codici ADC difettosi (spesso su piu' canali nello stesso evento)
+CANALI_ADC = ["ch_2", "ch_3" ,"ch_4" ,"ch_6", "ch_7", "ch_8", "ch_9", "ch_10", "ch_11", "ch_12"]  # stessa numerazione del Monte Carlo
+NOMI_CRISTALLI = ["c2_d", "c3_d", "c4_d", "c6_d",  "c1", "c2", "c3", "c4", "c5", "c6"]  # stessa numerazione del Monte Carlo
 SEMI_LARGHEZZA_NORM = {            # semi-larghezza [ADC] della zona di normalizzazione alpha
-    "ch_1":  3,
+    "ch_2":  3,
+    "ch_3":  3,
+    "ch_4":  3,
+    "ch_6":  3,
     "ch_7":  3,
-    "ch_8":  5,
-    "ch_9":  3, 
-    "ch_10": 3,
+    "ch_8":  3,
+    "ch_9":  3,
+    "ch_10": 3, 
     "ch_11": 3,
-    "ch_12": 5,
+    "ch_12": 3
 }
 
 NUM_REPLICHE_BOOTSTRAP = 200       # repliche bootstrap per l'errore sul picco
 SEMI_LARGHEZZA_NUCLEO = {          # semi-larghezza [ADC] attorno alla moda per stimare centro e sigma del piedistallo
-    "ch_1":  3,
+    "ch_2":  3,
+    "ch_3":  3,
+    "ch_4":  3,
+    "ch_6":  3,
     "ch_7":  3,
     "ch_8":  3,
-    "ch_9":  3, 
-    "ch_10": 3,
+    "ch_9":  3,
+    "ch_10": 3, 
     "ch_11": 3,
-    "ch_12": 3,
+    "ch_12": 3
 }
 
 generatore_casuale = np.random.default_rng(1)
@@ -93,14 +98,14 @@ def main(a):
 
     # istogramma muoni e piedistallo
 
-    fig, assi = plt.subplots(3, 3, figsize=(15, 12))
+    fig, assi = plt.subplots(5, 2, figsize=(15, 12))
     for canale, nome, ax in zip(CANALI_ADC, NOMI_CRISTALLI, assi.flat):
 
         hist_muoni = np.histogram(dati_muoni[canale], bordi_bin)[0]
         hist_piedistallo = np.histogram(dati_piedistallo[canale], bordi_bin)[0]
 
         ax.step(centri_bin, hist_muoni, where="mid", label="Muoni")
-        ax.step(centri_bin, hist_piedistallo, where="mid", label="Piedistallo")
+        # ax.step(centri_bin, hist_piedistallo, where="mid", label="Piedistallo")
         ax.set_title(nome)
         if a.log:
             ax.set_yscale("log")
@@ -113,18 +118,17 @@ def main(a):
     # taglio e ...
 
     # immagine 2
-    fig1, assi1 = plt.subplots(3, 3, figsize=(15, 12))
-    fig2, assi2 = plt.subplots(3, 3, figsize=(15, 12))
+    fig1, assi1 = plt.subplots(5, 2, figsize=(15, 12))
+    fig2, assi2 = plt.subplots(5, 2, figsize=(15, 12))
 
     # griglia di scansione soglie
     soglie_scansione_fom = np.arange(1, 150, 0.5)  # possibili soglie FOM [ADC]; 
 
     # matrice coincidenze
-    matrice_eventi = np.zeros((len(dati_muoni), 7), dtype=bool)
-
-
-    media_piedistalli = np.zeros(7)
-    sigma_piedistalli = np.zeros(7)
+    N = len(CANALI_ADC)
+    matrice_eventi = np.zeros((len(dati_muoni), N), dtype=bool)
+    media_piedistalli = np.zeros(N)
+    sigma_piedistalli = np.zeros(N)
 
     for indice, (canale, nome, ax1, ax2) in enumerate(zip(CANALI_ADC, NOMI_CRISTALLI, assi1.flat, assi2.flat)):
 
@@ -203,7 +207,7 @@ def main(a):
     cariche_shiftate = dati_muoni[CANALI_ADC].to_numpy(dtype=float) - media_piedistalli
 
     # Carica totale corretta
-    carica_totale = np.sum(cariche_shiftate[:, [1,2,3,4,5,6]], axis=1)
+    carica_totale = np.sum(cariche_shiftate[:, 1:], axis=1)
 
 
     # Selezione: tutti e 6 i cristalli accesi e carica totale > 500
@@ -217,13 +221,13 @@ def main(a):
     print("Numero di eventi in coincidenza:", len(eventi_selezionati))
     print("Numero di eventi in coincidenza e carica :", len(eventi_selezionati_carica))
 
-    for i in range(1, 7):
+    for i in range(1, N):
         print(f"Eventi su c{i} quando c0 > 100 ADC:",
             np.sum((cariche_shiftate[:, 0] > 100) & matrice_eventi[:, i]))
 
     dati_muoni_coincidenze = dati_muoni.iloc[mask_eventi_selezionati_carica].copy()
 
-    fig3, assi3 = plt.subplots(3, 3, figsize=(15, 12))
+    fig3, assi3 = plt.subplots(5, 2, figsize=(15, 12))
 
     for canale, nome, ax3 in zip(CANALI_ADC, NOMI_CRISTALLI, assi3.flat):
 
@@ -242,18 +246,19 @@ def main(a):
 
     plt.tight_layout()
 
-    matrice_prob = np.zeros((7, 7))
+    matrice_prob = np.zeros((N, N))
 
-    for i in range(7):
-        for j in range(7):
+    for i in range(N):
+        for j in range(N):
             if matrice_eventi[:, i].sum() > 0:
                 matrice_prob[i, j] = np.mean(matrice_eventi[matrice_eventi[:, i], j])
 
     print(np.round(matrice_prob, 3))
 
     
-    plt.show()
-
+    plt.show(block=False)
+    plt.pause(0.1)
+    input("Premi INVIO per terminare...")
 
 
 if __name__ == "__main__":
@@ -263,7 +268,7 @@ if __name__ == "__main__":
     parser.add_argument("--ped", default="piedistalllo.csv", help="CSV run piedistallo")
     parser.add_argument("--out", default="risultati", help="cartella di output")
     parser.add_argument("--k", type=float, default=10, help="taglio a k sigma del piedistallo")
-    parser.add_argument("--bin", type=float, default=4, help="larghezza bin degli spettri [ADC]")
+    parser.add_argument("--bin", type=float, default=1, help="larghezza bin degli spettri [ADC]")
     parser.add_argument("--smooth", type=float, default=6, help="sigma del filtro di smoothing [ADC]")
     parser.add_argument("--finestra", type=int, default=51, help="mediana mobile sul piedistallo (eventi); 1 = spenta")
     parser.add_argument("--log", action="store_true", help="scala y logaritmica negli spettri")
