@@ -290,7 +290,7 @@ def main(a):
 
     def zoom_piedistallo(asse, canale, ris_canale):          # forma del rumore: run muoni vs run piedistallo riscalato
         # Confronta la coda del piedistallo riscalato con i dati muoni e mostra le due soglie di taglio
-        bin_zoom = np.arange(-6.25, 41, 1.0)
+        bin_zoom = np.arange(-6.25, 1000, 1.0)
         asse.hist(ris_canale["q_mu"], bin_zoom, histtype="step", color="k", label="run muoni")
         asse.hist(ris_canale["q_ped"], bin_zoom, weights=np.full(len(ris_canale["q_ped"]), ris_canale["alpha"]),
                   histtype="step", color="tab:orange", label="piedistallo x alpha")
@@ -319,7 +319,7 @@ def main(a):
             _, x_liscio, y_liscio = trova_picco(centri_bin, istogramma_corrente, soglia_min, a.smooth)
             asse.plot(x_liscio, y_liscio, color=colore, lw=1.5, label=f"liscio {nome_metodo}: picco {valore_picco:.0f}")
             if np.isfinite(valore_picco): asse.axvline(valore_picco, color=colore, lw=0.8)
-        asse.set_xlim(-10, 600); asse.set_ylabel(f"eventi / {a.bin:g} ADC")
+        asse.set_xlim(-50, 1023); asse.set_ylabel(f"eventi / {a.bin:g} ADC")
         if not a.log: asse.set_ylim(min(0, spettro_sottratto[centri_bin > 2 * a.bin].min()) * 1.1, 1.3 * spettro_sottratto[centri_bin > 2 * a.bin].max())
         asse.legend(fontsize=7)
     griglia(spettri, "04_spettri.png", scala_log=a.log)
